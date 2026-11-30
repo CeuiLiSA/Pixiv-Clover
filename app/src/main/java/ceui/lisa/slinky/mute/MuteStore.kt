@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -48,11 +49,11 @@ interface MuteSubjectItem {
  */
 object MuteStore {
 
-    private val keysByType = mapOf(
-        MuteType.TAG to ConcurrentHashMap.newKeySet<String>(),
-        MuteType.USER to ConcurrentHashMap.newKeySet<String>(),
-        MuteType.ILLUST to ConcurrentHashMap.newKeySet<String>(),
-        MuteType.NOVEL to ConcurrentHashMap.newKeySet<String>(),
+    private val keysByType: Map<Int, MutableSet<String>> = mapOf(
+        MuteType.TAG to Collections.newSetFromMap(ConcurrentHashMap()),
+        MuteType.USER to Collections.newSetFromMap(ConcurrentHashMap()),
+        MuteType.ILLUST to Collections.newSetFromMap(ConcurrentHashMap()),
+        MuteType.NOVEL to Collections.newSetFromMap(ConcurrentHashMap()),
     )
 
     private val loaded = CompletableDeferred<Unit>()
