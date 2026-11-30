@@ -13,6 +13,8 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -71,6 +73,66 @@ class PixshaftBorrowClientTest {
 
             client.newCall(request).execute().close()
             assertEquals(listOf("Bearer test-loan"), server.takeRequest().headers.values("Authorization"))
+        }
+    }
+
+    @Test
+    fun `config parses bypass flag fail-closed and bypass lookup signs body without maxAgeMs`() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(
+                """{"uid":12,"nana7miSearchEnabled":true,"nana7miRequestIdEnabled":true,"nana7miSourceEnabled":true}""",
+            ))
+            server.enqueue(MockResponse().setBody(
+                """{"uid":12,"nana7miSearchEnabled":true,"nana7miRequestIdEnabled":true,"nana7miSourceEnabled":true,"nana7miSearchCacheBypassEnabled":true}""",
+            ))
+            server.enqueue(MockResponse().setBody("""{"hit":false,"storeToken":"bypass-receipt"}"""))
+
+            val key = "mock-service-key"
+            val client = PixshaftBorrowClient(server.url("/").toString(), key)
+
+            val defaultConfig = client.config(12L)
+            assertNull(defaultConfig.nana7miSearchCacheBypassEnabled)
+            assertEquals("/v1/config?uid=12", server.takeRequest().path)
+
+            val enabledConfig = client.config(12L)
+            assertEquals(true, enabledConfig.nana7miSearchCacheBypassEnabled)
+            assertEquals("/v1/config?uid=12", server.takeRequest().path)
+
+            val source = BorrowSource.variant("clover", "debug")
+            val response = client.lookupCache(
+                query = SearchCacheLookup(
+                    uid = 12L,
+                    kind = "illust",
+                    key = "a".repeat(64),
+                    maxAgeMs = null,
+                    page = "first",
+                    keyword = "原神",
+                    requestId = "req-bypass-1",
+                    source = source.id,
+                    app = source.app,
+                ),
+                source = source,
+                bypassCache = true,
+            )
+            assertEquals(false, response?.hit)
+            assertEquals("bypass-receipt", response?.storeToken)
+
+            val sent = server.takeRequest()
+            assertEquals("/v1/account/nana7mi/search-cache/bypass", sent.path)
+            assertEquals("clover-debug", sent.getHeader(BorrowSource.HEADER_SOURCE))
+            assertEquals("clover", sent.getHeader(BorrowSource.HEADER_APP))
+
+            val body = sent.body.readUtf8()
+            val envelope = Util.gson.fromJson(body, JsonObject::class.java)
+            assertEquals(12L, envelope["uid"].asLong)
+            assertEquals("first", envelope["page"].asString)
+            assertEquals("原神", envelope["keyword"].asString)
+            assertFalse(envelope.has("maxAgeMs"))
+            val signature = Mac.getInstance("HmacSHA256").apply {
+                init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), algorithm))
+            }.doFinal(body.toByteArray(Charsets.UTF_8)).toHex()
+            assertEquals(signature, sent.getHeader("X-Shaft-Sign"))
+            assertTrue(sent.getHeader("X-Shaft-Sign")?.isNotEmpty() == true)
         }
     }
 }

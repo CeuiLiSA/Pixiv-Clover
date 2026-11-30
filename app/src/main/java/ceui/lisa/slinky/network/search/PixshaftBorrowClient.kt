@@ -6,11 +6,11 @@ import ceui.pixiv.nana7mi.session.BorrowSource
 import ceui.pixiv.nana7mi.session.BorrowedAccount
 import ceui.pixiv.nana7mi.session.DispatchRequest
 import ceui.pixiv.nana7mi.session.RateLimitInfo
+import ceui.pixiv.nana7mi.session.SearchCacheKind
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.ResponseBody
 import okio.Buffer
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -20,7 +20,9 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Query
+import timber.log.Timber
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -41,6 +43,12 @@ internal data class BorrowConfig(
     val nana7miSearchEnabled: Boolean?,
     val nana7miRequestIdEnabled: Boolean?,
     val nana7miSourceEnabled: Boolean?,
+    val nana7miSearchCacheBypassEnabled: Boolean? = null,
+)
+
+internal data class SearchCacheStoreResponse(
+    val stored: Boolean?,
+    val reason: String? = null,
 )
 
 internal class PixshaftBorrowClient(baseUrl: String, signingKey: String) {
@@ -114,16 +122,39 @@ internal class PixshaftBorrowClient(baseUrl: String, signingKey: String) {
     suspend fun lookupCache(
         query: SearchCacheLookup,
         source: BorrowSource,
+        bypassCache: Boolean = false,
     ): SearchCacheResponse? {
-        val response = api.lookupCache(query, source.id, source.app)
-        response.errorBody()?.close()
+        val response = if (bypassCache) {
+            api.bypassCache(query, source.id, source.app)
+        } else {
+            api.lookupCache(query, source.id, source.app)
+        }
+        if (!response.isSuccessful) {
+            response.errorBody()?.close()
+            Timber.d(
+                "Search cache %s returned HTTP %d",
+                if (bypassCache) "bypass" else "lookup",
+                response.code(),
+            )
+            return null
+        }
         return response.body()
     }
 
-    suspend fun storeCache(uid: Long, key: SearchCacheKey, token: String, page: JsonObject) {
-        val response = api.storeCache(SearchCacheStore(uid, key.kind.wire, key.hash, token, page))
-        response.body()?.close()
-        response.errorBody()?.close()
+    suspend fun storeCache(
+        uid: Long,
+        kind: SearchCacheKind,
+        key: String,
+        token: String,
+        page: JsonObject,
+    ): SearchCacheStoreResponse? {
+        val response = api.storeCache(SearchCacheStore(uid, kind.wire, key, token, page))
+        if (!response.isSuccessful) {
+            response.errorBody()?.close()
+            Timber.d("Search cache store returned HTTP %d", response.code())
+            return null
+        }
+        return response.body()
     }
 
     private fun parseRateLimit(response: Response<DispatchResponse>): RateLimitInfo {
@@ -164,8 +195,15 @@ internal class PixshaftBorrowClient(baseUrl: String, signingKey: String) {
             @Header(BorrowSource.HEADER_APP) app: String,
         ): Response<SearchCacheResponse>
 
+        @POST("/v1/account/nana7mi/search-cache/bypass")
+        suspend fun bypassCache(
+            @Body body: SearchCacheLookup,
+            @Header(BorrowSource.HEADER_SOURCE) source: String,
+            @Header(BorrowSource.HEADER_APP) app: String,
+        ): Response<SearchCacheResponse>
+
         @POST("/v1/account/nana7mi/search-cache/store")
-        suspend fun storeCache(@Body body: SearchCacheStore): Response<ResponseBody>
+        suspend fun storeCache(@Body body: SearchCacheStore): Response<SearchCacheStoreResponse>
     }
 
     private data class DispatchBody(val uid: Long, val requestId: String?, val source: String?, val app: String?)
@@ -218,4 +256,4 @@ internal class PixshaftBorrowClient(baseUrl: String, signingKey: String) {
     }
 }
 
-internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(Locale.ROOT, it) }

@@ -18,13 +18,14 @@ import ceui.lisa.slinky.ui.SearchViewModel
 import ceui.lisa.slinky.ui.slinkyLaunchWhenResumed
 import ceui.lisa.slinky.ui.viewBinding
 import ceui.lisa.slinky.utils.visibleOrGone
+import ceui.pixiv.nana7mi.session.PixivSearchSorts
 
 object SortType {
-    const val DATE_DESC = "date_desc" //   最新
-    const val POPULAR = "popular_desc" //  会员
-    const val POPULAR_FOR_MALE = "popular_male_desc" //  受男性欢迎
-    const val POPULAR_FOR_FEMALE = "popular_female_desc" //  受女性欢迎
-    const val DATE_ASC = "date_asc" //    旧到新
+    const val DATE_DESC = PixivSearchSorts.DATE_DESC //   最新
+    const val POPULAR = PixivSearchSorts.POPULAR_DESC //  会员
+    const val POPULAR_FOR_MALE = PixivSearchSorts.POPULAR_MALE_DESC //  受男性欢迎
+    const val POPULAR_FOR_FEMALE = PixivSearchSorts.POPULAR_FEMALE_DESC //  受女性欢迎
+    const val DATE_ASC = PixivSearchSorts.DATE_ASC //    旧到新
 }
 
 

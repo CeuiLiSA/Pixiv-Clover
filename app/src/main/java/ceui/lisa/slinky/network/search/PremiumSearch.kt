@@ -7,12 +7,15 @@ import ceui.lisa.slinky.network.Client
 import ceui.pixiv.nana7mi.session.AccountDispatcher
 import ceui.pixiv.nana7mi.session.AccountPayloadUpdater
 import ceui.pixiv.nana7mi.session.AccountTokenRefresher
-import ceui.pixiv.nana7mi.session.AuthFailureClassifier
 import ceui.pixiv.nana7mi.session.BorrowSource
 import ceui.pixiv.nana7mi.session.BorrowedSession
+import ceui.pixiv.nana7mi.session.FetchEventOutcome
 import ceui.pixiv.nana7mi.session.MembershipPolicy
 import ceui.pixiv.nana7mi.session.Nana7miSessionEngine
+import ceui.pixiv.nana7mi.session.PixivOAuthFailureMatcher
 import ceui.pixiv.nana7mi.session.RefreshedTokens
+import ceui.pixiv.nana7mi.session.SessionEvent
+import ceui.pixiv.nana7mi.session.SessionObserver
 import ceui.pixiv.nana7mi.session.TokenRefreshOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -21,14 +24,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
+import timber.log.Timber
 import java.io.File
 
 internal object PremiumSearch {
     val isConfigured: Boolean get() = BuildConfig.PIXSHAFT_HMAC.isNotBlank()
+    @Volatile
     private var host: BorrowSearchHost? = null
 
     fun initialize(context: Context) {
-        if (isConfigured) host = BorrowSearchHost(context)
+        if (isConfigured) host = BorrowSearchHost(context.applicationContext ?: context)
     }
 
     suspend fun borrow(uid: Long): SearchBorrowing? = host?.borrow(uid)
@@ -39,6 +44,7 @@ internal data class SearchBorrowing(
     val idempotencyEnabled: Boolean,
     val searchCache: PixshaftSearchCache? = null,
     val includeSourceInBody: Boolean = false,
+    val cacheBypassEnabled: Boolean = false,
 )
 
 private class BorrowSearchHost(context: Context) {
@@ -64,10 +70,11 @@ private class BorrowSearchHost(context: Context) {
             )
         }
         reportStore = outbox
-        authFailureClassifier = AuthFailureClassifier { error ->
-            error is HttpException && error.code() == 400 &&
-                error.response()?.errorBody()?.use { it.string().isPixivOauthError() } == true
-        }
+        authFailureClassifier = PixivOAuthFailureMatcher.classifier(
+            httpStatus = { (it as? HttpException)?.code() },
+            errorBody = { (it as HttpException).response()?.errorBody()?.use { body -> body.string() } },
+        )
+        observer = CloverSessionObserver
     }
 
     init {
@@ -78,10 +85,11 @@ private class BorrowSearchHost(context: Context) {
         val config = loadConfig(uid) ?: return null
         if (config.nana7miSearchEnabled != true) return null
         return SearchBorrowing(
-            engine.newSession(),
+            session = engine.newSession(),
             idempotencyEnabled = config.nana7miRequestIdEnabled == true,
             searchCache = searchCache,
             includeSourceInBody = config.nana7miSourceEnabled == true,
+            cacheBypassEnabled = config.nana7miSearchCacheBypassEnabled == true,
         )
     }
 
@@ -127,7 +135,9 @@ private fun refreshBorrowedToken(uid: Long, refreshToken: String): TokenRefreshO
     } else {
         val body = response.errorBody()?.use { it.string() }.orEmpty()
         val failure = IllegalStateException("Borrowed OAuth refresh failed (${response.code()})")
-        if (response.code() == 400 && (body.contains(Client.TOKEN_ERROR_2) || body.contains("invalid_grant"))) {
+        if (response.code() == PixivOAuthFailureMatcher.HTTP_BAD_REQUEST &&
+            (PixivOAuthFailureMatcher.isInvalidRefreshTokenError(body) || body.contains("invalid_grant"))
+        ) {
             TokenRefreshOutcome.InvalidRefreshToken(failure)
         } else {
             TokenRefreshOutcome.Failed(failure)
@@ -139,4 +149,50 @@ private fun refreshBorrowedToken(uid: Long, refreshToken: String): TokenRefreshO
     TokenRefreshOutcome.Failed(error)
 }
 
-private fun String.isPixivOauthError(): Boolean = contains(Client.TOKEN_ERROR_1) || contains(Client.TOKEN_ERROR_2)
+private object CloverSessionObserver : SessionObserver {
+    private const val TAG = "CloverBorrowSession"
+
+    override fun onEvent(event: SessionEvent) {
+        when (event) {
+            is SessionEvent.RetryScheduled -> Timber.tag(TAG).d(
+                "stage=%s retry=%d kind=%s remaining_ms=%d",
+                event.stage,
+                event.attempt,
+                event.failureKind.wire,
+                event.remainingBudgetMs,
+            )
+            is SessionEvent.FetchCompleted -> {
+                if (event.outcome !is FetchEventOutcome.Success) {
+                    Timber.tag(TAG).d(
+                        "stage=fetch outcome=%s source=%s",
+                        event.outcome,
+                        event.source.id,
+                    )
+                }
+            }
+            is SessionEvent.CacheOperationFailed -> Timber.tag(TAG).d(
+                "stage=%s cache_%s=error error=%s",
+                event.stage,
+                event.operation.wire,
+                event.cause.javaClass.simpleName,
+            )
+            is SessionEvent.TokenRefreshInvalidGrant -> Timber.tag(TAG).w(
+                "stage=refresh invalid_grant queued=%s",
+                event.invalidationQueued,
+            )
+            is SessionEvent.TokenRefreshFailed -> Timber.tag(TAG).w(
+                "stage=refresh failed error=%s",
+                event.cause.javaClass.simpleName,
+            )
+            is SessionEvent.OnlineReportPersistFailed -> Timber.tag(TAG).w(
+                "stage=online_report persist_failed",
+            )
+            is SessionEvent.PaginationEnded -> Timber.tag(TAG).d(
+                "stage=%s pagination_ended reason=%s",
+                event.stage,
+                event.reason.wire,
+            )
+            else -> Unit
+        }
+    }
+}

@@ -50,7 +50,9 @@ internal class BorrowReportOutbox(
     }
 
     override suspend fun persistInvalidRefreshToken(uid: Long, refreshToken: String): Boolean {
-        val hash = MessageDigest.getInstance("SHA-256").digest(refreshToken.toByteArray()).toHex()
+        val hash = MessageDigest.getInstance("SHA-256")
+            .digest(refreshToken.toByteArray(Charsets.UTF_8))
+            .toHex()
         return persist(uid) { file ->
             (read(file) ?: PendingReport()).copy(refreshTokenHash = hash)
         }

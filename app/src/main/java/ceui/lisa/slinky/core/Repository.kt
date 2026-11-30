@@ -21,7 +21,7 @@ abstract class Repository<FragmentT> {
         coroutineScope.launch {
             try {
                 refreshState.value = LoadState.LOADING(refreshHint = hint)
-                suspendRefresh(frag)
+                suspendRefresh(frag, hint)
             } catch (ex: Exception) {
                 Timber.e(ex)
                 refreshState.value = LoadState.ERROR(ex)
@@ -41,6 +41,13 @@ abstract class Repository<FragmentT> {
                 loadMoreState.value = LoadState.ERROR(ex)
             }
         }
+    }
+
+    protected open suspend fun suspendRefresh(
+        fragment: FragmentT,
+        hint: RefreshHint,
+    ) {
+        suspendRefresh(fragment)
     }
 
     abstract suspend fun suspendRefresh(
