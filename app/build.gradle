@@ -27,7 +27,7 @@ android {
         def gitVersionCode = 'git rev-list HEAD --count'.execute().text.trim()
         // Offset keeps codes above builds previously published from the Slinky repository.
         versionCode 10000 + Integer.parseInt(gitVersionCode)
-        versionName "0.2.0"
+        versionName "0.2.1"
         buildConfigField 'String', 'PIXSHAFT_HMAC', groovy.json.JsonOutput.toJson(pixshaftHmac)
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
