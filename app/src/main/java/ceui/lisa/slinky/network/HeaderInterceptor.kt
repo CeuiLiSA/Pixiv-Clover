@@ -5,7 +5,10 @@ import okhttp3.Request
 import okhttp3.Response
 import timber.log.Timber
 
-class HeaderInterceptor(private val useLoggedInAccount: Boolean = true) : Interceptor {
+class HeaderInterceptor(
+    private val useLoggedInAccount: Boolean = true,
+    private val useAndroidHeaders: Boolean = false,
+) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -23,11 +26,18 @@ class HeaderInterceptor(private val useLoggedInAccount: Boolean = true) : Interc
             before.header(Client.HEADER_AUTH, Client.TOKEN_HEAD + Settings.loggedInAccount.access_token)
         }
         before.addHeader("accept-language", "zh-cn")
-            .addHeader("app-os", "ios")
-            .addHeader("app-version", "7.16.15")
             .addHeader("x-client-time", requestNonce.xClientTime)
             .addHeader("x-client-hash", requestNonce.xClientHash)
-            .addHeader("user-agent", "PixivIOSApp/7.16.15 (iOS 16.6.1; iPhone15,2)")
+        if (useAndroidHeaders) {
+            before.addHeader("app-os", "android")
+                .addHeader("app-os-version", "14")
+                .addHeader("app-version", "5.0.234")
+                .addHeader("user-agent", "PixivAndroidApp/5.0.234 (Android 14; Pixel)")
+        } else {
+            before.addHeader("app-os", "ios")
+                .addHeader("app-version", "7.16.15")
+                .addHeader("user-agent", "PixivIOSApp/7.16.15 (iOS 16.6.1; iPhone15,2)")
+        }
         return before
     }
 }

@@ -17,6 +17,10 @@ object Client {
 
     const val CLIENT_ID = "KzEZED7aC0vird8jWyHM38mXjNTY"
     const val CLIENT_SECRET = "W9JZoJe00qPvJsiyCGT3CCtC6ZUtdpKpzMbNlUGP"
+    // Pixshaft's borrowed account pool is populated by Android clients (Pixiv-Shaft),
+    // and Pixiv OAuth binds refresh_token rotation to the issuing client_id.
+    internal const val BORROWED_CLIENT_ID = "MOBrBDS8blbauoSck0ZfDbtuzpyT"
+    internal const val BORROWED_CLIENT_SECRET = "lsACyCD94FhDUtGTXi3QzcFE2uU1hqtDaKeqrdwj"
     const val GRANT_REFRESH_TOKEN = "refresh_token"
     const val GRANT_AUTH_CODE = "authorization_code"
 
@@ -41,11 +45,11 @@ object Client {
     }
 
     internal val borrowedSearchApi: API by lazy {
-        createAPPAPI(API::class.java, APP_API_HOST, false, useLoggedInAccount = false)
+        createAPPAPI(API::class.java, APP_API_HOST, false, useLoggedInAccount = false, useAndroidHeaders = true)
     }
 
     internal val borrowedAuthApi: OAuthAPI by lazy {
-        createAPPAPI(OAuthAPI::class.java, OAUTH_HOST, false, useLoggedInAccount = false)
+        createAPPAPI(OAuthAPI::class.java, OAUTH_HOST, false, useLoggedInAccount = false, useAndroidHeaders = true)
     }
 
     val webApi: PixivWebApi by lazy {
@@ -57,6 +61,7 @@ object Client {
         hostUrl: String,
         autoRefreshToken: Boolean,
         useLoggedInAccount: Boolean = true,
+        useAndroidHeaders: Boolean = false,
     ): T {
         val httpBuilder = OkHttpClient.Builder()
             .connectTimeout(REQUIEST_TIME, TimeUnit.SECONDS)
@@ -64,7 +69,7 @@ object Client {
             .readTimeout(REQUIEST_TIME, TimeUnit.SECONDS)
             .protocols(listOf(Protocol.HTTP_1_1))
 
-        httpBuilder.addInterceptor(HeaderInterceptor(useLoggedInAccount))
+        httpBuilder.addInterceptor(HeaderInterceptor(useLoggedInAccount, useAndroidHeaders))
         if (!useLoggedInAccount) {
             // A borrowed request holds the shared session lease. Bound the whole call, including slow bodies.
             httpBuilder.callTimeout(REQUIEST_TIME, TimeUnit.SECONDS)

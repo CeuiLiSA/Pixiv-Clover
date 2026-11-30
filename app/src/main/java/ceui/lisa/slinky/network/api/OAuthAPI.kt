@@ -17,6 +17,7 @@ interface OAuthAPI {
         @Field("client_id") client_id: String = Client.CLIENT_ID,
         @Field("client_secret") client_secret: String = Client.CLIENT_SECRET,
         @Field("grant_type") grant_type: String = Client.GRANT_REFRESH_TOKEN,
+        @Field("get_secure_url") get_secure_url: Boolean? = null,
     ): Call<AccountResponse>
 
     @FormUrlEncoded

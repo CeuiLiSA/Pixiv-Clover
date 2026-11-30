@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import ceui.lisa.slinky.BuildConfig
 import ceui.lisa.slinky.network.Client
+import ceui.lisa.slinky.network.api.OAuthAPI
 import ceui.pixiv.nana7mi.session.AccountDispatcher
 import ceui.pixiv.nana7mi.session.AccountPayloadUpdater
 import ceui.pixiv.nana7mi.session.AccountTokenRefresher
@@ -60,7 +61,9 @@ private class BorrowSearchHost(context: Context) {
             val includeSource = cachedConfig?.value?.nana7miSourceEnabled == true
             client.dispatch(request, includeSource)
         }
-        tokenRefresher = AccountTokenRefresher(::refreshBorrowedToken)
+        tokenRefresher = AccountTokenRefresher { uid, refreshToken ->
+            refreshBorrowedToken(uid, refreshToken)
+        }
         payloadUpdater = AccountPayloadUpdater { previous, tokens, premium ->
             previous.copy(
                 access_token = tokens.accessToken,
@@ -117,9 +120,18 @@ private class BorrowSearchHost(context: Context) {
     }
 }
 
-private fun refreshBorrowedToken(uid: Long, refreshToken: String): TokenRefreshOutcome = try {
+internal fun refreshBorrowedToken(
+    uid: Long,
+    refreshToken: String,
+    authApi: OAuthAPI = Client.borrowedAuthApi,
+): TokenRefreshOutcome = try {
     // A blocking call lets the session finish persisting any rotated token even if the search is cancelled.
-    val response = Client.borrowedAuthApi.refreshToken(refreshToken).execute()
+    val response = authApi.refreshToken(
+        refresh_token = refreshToken,
+        client_id = Client.BORROWED_CLIENT_ID,
+        client_secret = Client.BORROWED_CLIENT_SECRET,
+        get_secure_url = true,
+    ).execute()
     val account = response.body()
     val reportedUid = account?.user?.id?.takeIf { it > 0 }
     if (response.isSuccessful && account != null && !account.access_token.isNullOrBlank() &&
