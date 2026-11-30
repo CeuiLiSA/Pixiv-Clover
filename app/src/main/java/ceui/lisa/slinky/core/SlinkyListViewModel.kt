@@ -23,10 +23,11 @@ class SlinkyListViewModel<FragmentT : NavFragment>(
         _repository.coroutineScope = viewModelScope
     }
 
-    fun attachFragment(fragmentT: FragmentT) {
+    fun attachFragment(fragmentT: FragmentT, beforeInitialLoad: () -> Unit = {}) {
         _repository.attachFragment(fragmentT)
         if (!isInitialLoaded) {
             isInitialLoaded = true
+            beforeInitialLoad()
             refresh(RefreshHint.initialLoad(), fragmentT)
         }
     }

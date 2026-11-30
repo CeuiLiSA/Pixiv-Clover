@@ -20,6 +20,7 @@ import ceui.lisa.slinky.databinding.FragmentViewPagerBinding
 import ceui.lisa.slinky.models.ObjectType
 import ceui.lisa.slinky.models.Tag
 import ceui.lisa.slinky.network.RoomDB
+import ceui.lisa.slinky.network.search.PremiumSearch
 import ceui.lisa.slinky.requireLoggedInAccountImpl
 import ceui.lisa.slinky.requireLoggedInUserId
 import ceui.lisa.slinky.ui.dialog.Action
@@ -213,7 +214,7 @@ class ViewPagerFragment : NavFragment(R.layout.fragment_view_pager), ViewPagerCo
                 val isVip = requireLoggedInAccountImpl().user?.isPremium() == true
                 val searchModel = listOf(
                     getString(R.string.mode_normal),
-                    if (isVip) getString(R.string.mode_popular) else getString(R.string.mode_popular_preview),
+                    popularSearchTabTitle(isVip),
                 )
                 actionbarContent.title.value = safeArgs.word
                 binding.viewPager.adapter = object : FragmentStateAdapter(this) {
@@ -251,7 +252,7 @@ class ViewPagerFragment : NavFragment(R.layout.fragment_view_pager), ViewPagerCo
                 val isVip = requireLoggedInAccountImpl().user?.isPremium() == true
                 val searchModel = listOf(
                     getString(R.string.mode_normal),
-                    if (isVip) getString(R.string.mode_popular) else getString(R.string.mode_popular_preview),
+                    popularSearchTabTitle(isVip),
                     getString(R.string.user),
                 )
                 actionbarContent.title.value = safeArgs.word
@@ -294,7 +295,7 @@ class ViewPagerFragment : NavFragment(R.layout.fragment_view_pager), ViewPagerCo
             ViewPagerContentType.TYPE_SEARCH_NOVEL -> {
                 val searchModel = listOf(
                     getString(R.string.mode_normal),
-                    getString(R.string.mode_popular),
+                    popularSearchTabTitle(requireLoggedInAccountImpl().user?.isPremium() == true),
                 )
                 actionbarContent.title.value = safeArgs.word
                 binding.viewPager.adapter = object : FragmentStateAdapter(this) {
@@ -653,6 +654,10 @@ class ViewPagerFragment : NavFragment(R.layout.fragment_view_pager), ViewPagerCo
             }
         }
     }
+
+    private fun popularSearchTabTitle(isPremium: Boolean): String = getString(
+        if (isPremium || PremiumSearch.isConfigured) R.string.mode_popular else R.string.mode_popular_preview,
+    )
 
     override fun showFakeStatusBar(): Boolean {
         return false

@@ -108,7 +108,7 @@ interface API {
     @GET("/v1/search/illust?search_target=exact_match_for_tags&filter=for_ios&include_translated_tag_results=true&merge_plain_keyword_results=true")
     suspend fun searchIllust(
         @Query("word") word: String,
-        @Query("sort") sort: String
+        @Query("sort") sort: String,
     ): IllustResponse
 
 
@@ -120,6 +120,23 @@ interface API {
         @Query("sort") sort: String,
     ): NovelResponse
 
+    @GET("/v1/search/illust?filter=for_android&include_translated_tag_results=true&merge_plain_keyword_results=true")
+    suspend fun borrowedIllustSearch(
+        @Header("Authorization") authorization: String,
+        @Query("word") word: String,
+        @Query("sort") sort: String,
+        @Query("search_ai_type") searchAiType: Int,
+    ): IllustResponse
+
+    @GET("/v1/search/novel?filter=for_android&include_translated_tag_results=true&merge_plain_keyword_results=true")
+    suspend fun borrowedNovelSearch(
+        @Header("Authorization") authorization: String,
+        @Query("word") word: String,
+        @Query("sort") sort: String,
+        @Query("search_target") searchTarget: String?,
+        @Query("search_ai_type") searchAiType: Int,
+    ): NovelResponse
+
     @GET("/v1/search/user?filter=for_ios")
     suspend fun searchUser(
         @Query("word") word: String
@@ -129,6 +146,21 @@ interface API {
     suspend fun popularIllust(
         @Query("word") word: String?
     ): IllustResponse
+
+    @GET("/v1/search/popular-preview/novel?filter=for_android&include_translated_tag_results=true&merge_plain_keyword_results=true&search_target=partial_match_for_tags")
+    suspend fun popularNovel(@Query("word") word: String): NovelResponse
+
+    @GET
+    suspend fun nextIllustSearch(
+        @Url url: String,
+        @Header("Authorization") authorization: String? = null,
+    ): IllustResponse
+
+    @GET
+    suspend fun nextNovelSearch(
+        @Url url: String,
+        @Header("Authorization") authorization: String? = null,
+    ): NovelResponse
 
     @FormUrlEncoded
     @POST("/v1/user/follow/add")

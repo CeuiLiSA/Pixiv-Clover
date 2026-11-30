@@ -5,6 +5,7 @@ import ceui.lisa.slinky.core.PreferencePool
 import ceui.lisa.slinky.mute.MuteStore
 import ceui.lisa.slinky.network.RoomDB
 import ceui.lisa.slinky.network.Settings
+import ceui.lisa.slinky.network.search.PremiumSearch
 import ceui.lisa.slinky.utils.SoundPlay
 import com.tencent.mmkv.MMKV
 import timber.log.Timber
@@ -20,6 +21,7 @@ class Slinky : Application() {
         SoundPlay.init(this)
         Timber.plant(Timber.DebugTree())
         Settings.loadSettings()
+        PremiumSearch.initialize(this)
         PreferencePool.load()
     }
 }

@@ -17,10 +17,8 @@ data class RequestNonce(
     val xClientHash: String,
 ) {
     companion object {
-        private val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZZZZZ", Locale.US)
-
         fun build(): RequestNonce {
-            val time = format.format(Date())
+            val time = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZZZZZ", Locale.US).format(Date())
             val hash =
                 md5("${time}28c1fdd170a5204386cb1313c7077b34f83e4aaf4aa829ce78c231e05b0bae2c")
             return RequestNonce(time, hash)

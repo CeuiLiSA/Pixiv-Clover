@@ -1,0 +1,76 @@
+package ceui.lisa.slinky.network.search
+
+import ceui.lisa.slinky.network.HeaderInterceptor
+import ceui.lisa.slinky.network.Util
+import ceui.pixiv.nana7mi.session.AcquireResult
+import ceui.pixiv.nana7mi.session.BorrowSource
+import ceui.pixiv.nana7mi.session.DispatchRequest
+import com.google.gson.JsonObject
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+
+class PixshaftBorrowClientTest {
+    @Test
+    fun `dispatch signs the serialized body and identifies Clover as the source`() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(
+                """{"uid":23,"updatedAt":1000,"expiresAt":60000,"expired":false,"account":
+                    {"access_token":"test-access","refresh_token":"test-refresh","user":{"id":23,"is_premium":true}}}""",
+            ))
+            val key = "mock-service-key"
+            val client = PixshaftBorrowClient(server.url("/").toString(), key)
+            val request = DispatchRequest.create {
+                requesterUid = 12
+                requestId = "test-request"
+                source = BorrowSource.variant("clover", "debug")
+            }
+
+            val result = client.dispatch(request, includeSourceInBody = true) as AcquireResult.Success
+            assertEquals(23L, result.account.uid)
+            val sent = server.takeRequest()
+            assertEquals("/v1/account/nana7mi", sent.path)
+            assertEquals("clover-debug", sent.getHeader(BorrowSource.HEADER_SOURCE))
+            assertEquals("clover", sent.getHeader(BorrowSource.HEADER_APP))
+
+            val body = sent.body.readUtf8()
+            val envelope = Util.gson.fromJson(body, JsonObject::class.java)
+            assertEquals(12L, envelope["uid"].asLong)
+            assertEquals("test-request", envelope["requestId"].asString)
+            assertEquals("clover-debug", envelope["source"].asString)
+            assertEquals("clover", envelope["app"].asString)
+            val signature = Mac.getInstance("HmacSHA256").apply {
+                init(SecretKeySpec(key.toByteArray(), algorithm))
+            }.doFinal(body.toByteArray()).toHex()
+            assertEquals(signature, sent.getHeader("X-Shaft-Sign"))
+
+            server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "60"))
+            val limited = client.dispatch(request, includeSourceInBody = false) as AcquireResult.RateLimited
+            assertEquals(60L, limited.info.retryAfterSeconds)
+            val legacy = server.takeRequest()
+            assertEquals("clover-debug", legacy.getHeader(BorrowSource.HEADER_SOURCE))
+            assertFalse(Util.gson.fromJson(legacy.body.readUtf8(), JsonObject::class.java).has("source"))
+        }
+    }
+
+    @Test
+    fun `borrowed Pixiv requests preserve only the explicit authorization header`() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse())
+            val client = OkHttpClient.Builder().addInterceptor(HeaderInterceptor(useLoggedInAccount = false)).build()
+            val request = Request.Builder().url(server.url("/v1/search/illust"))
+                .header("Authorization", "Bearer test-loan")
+                .build()
+
+            client.newCall(request).execute().close()
+            assertEquals(listOf("Bearer test-loan"), server.takeRequest().headers.values("Authorization"))
+        }
+    }
+}

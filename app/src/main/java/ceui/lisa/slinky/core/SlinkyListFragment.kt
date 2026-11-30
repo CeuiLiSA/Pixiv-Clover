@@ -14,6 +14,7 @@ import ceui.lisa.slinky.ui.NavFragment
 import ceui.lisa.slinky.ui.performBack
 import ceui.lisa.slinky.ui.setOnClick
 import ceui.lisa.slinky.ui.setUpLinearlayoutManager
+import ceui.lisa.slinky.ui.slinkyLaunchWhenResumed
 import com.scwang.smart.refresh.header.FalsifyFooter
 import com.scwang.smart.refresh.header.MaterialHeader
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
@@ -31,7 +32,8 @@ inline fun <reified FragmentT : SlinkyListFragment> FragmentT.setUpSlinkyList(
     listView: RecyclerView,
     refreshLayout: SmartRefreshLayout,
     itemLoading: ItemLoadingBinding,
-    viewModel: SlinkyListViewModel<FragmentT>
+    viewModel: SlinkyListViewModel<FragmentT>,
+    searchRefreshEvent: LiveData<Event<Unit>>? = null,
 ) {
     if (isAbandonedPage()) {
         return
@@ -54,7 +56,20 @@ inline fun <reified FragmentT : SlinkyListFragment> FragmentT.setUpSlinkyList(
         loadMoreBlock = { viewModel.loadMore(this) },
         retryBlock = { viewModel.refresh(RefreshHint.retry(), this) },
     )
-    viewModel.attachFragment(this)
+    if (searchRefreshEvent == null) {
+        viewModel.attachFragment(this)
+    } else {
+        slinkyLaunchWhenResumed {
+            viewModel.attachFragment(this) { searchRefreshEvent.value?.getContentIfNotHandled() }
+            searchRefreshEvent.observe(viewLifecycleOwner) { event ->
+                slinkyLaunchWhenResumed {
+                    if (event === searchRefreshEvent.value && event?.getContentIfNotHandled() != null) {
+                        viewModel.refresh(RefreshHint.pullToRefresh(), this)
+                    }
+                }
+            }
+        }
+    }
 }
 
 fun ItemLoadingBinding.setUpRefreshState(

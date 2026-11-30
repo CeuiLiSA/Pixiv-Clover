@@ -5,11 +5,11 @@ import okhttp3.Request
 import okhttp3.Response
 import timber.log.Timber
 
-class HeaderInterceptor : Interceptor {
+class HeaderInterceptor(private val useLoggedInAccount: Boolean = true) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        Timber.d("SlinkyApiRequest ${request}")
+        Timber.d("SlinkyApiRequest %s %s", request.method(), request.url().encodedPath())
         return chain.proceed(
             addHeader(
                 request.newBuilder()
@@ -19,11 +19,10 @@ class HeaderInterceptor : Interceptor {
 
     private fun addHeader(before: Request.Builder): Request.Builder {
         val requestNonce = RequestNonce.build()
-        before.addHeader(
-            Client.HEADER_AUTH,
-            Client.TOKEN_HEAD + Settings.loggedInAccount.access_token
-        )
-            .addHeader("accept-language", "zh-cn")
+        if (useLoggedInAccount) {
+            before.header(Client.HEADER_AUTH, Client.TOKEN_HEAD + Settings.loggedInAccount.access_token)
+        }
+        before.addHeader("accept-language", "zh-cn")
             .addHeader("app-os", "ios")
             .addHeader("app-version", "7.16.15")
             .addHeader("x-client-time", requestNonce.xClientTime)

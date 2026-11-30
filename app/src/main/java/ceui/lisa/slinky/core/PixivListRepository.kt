@@ -31,6 +31,7 @@ open class PixivListRepository<ModelT, FragmentT : NavFragment>(
     val nextUrl: LiveData<String?> = _nextUrl
 
     private var _responseCache: ResponseCache<ListShow<ModelT>>? = null
+    protected open val keepEmptySearchPages: Boolean = false
 
     fun <ResponseT : ListShow<ModelT>> setUpCache(impl: ResponseCache<ResponseT>) {
         try {
@@ -42,16 +43,22 @@ open class PixivListRepository<ModelT, FragmentT : NavFragment>(
 
     override suspend fun suspendRefresh(
         fragment: FragmentT
+    ) = refreshFrom(fragment, ::loadFirstPage)
+
+    protected suspend fun refreshFrom(
+        fragment: FragmentT,
+        firstPage: suspend () -> ListShow<ModelT>,
     ) {
-        val resp = requestImpl()
+        val resp = prepareResponse(firstPage())
         val displayList = visibleItems(resp.displayList)
         val hasNext = resp.nextPageUrl != null
-        if (displayList.isNotEmpty()) {
+        if (displayList.isNotEmpty() || keepEmptySearchPages) {
             applyRefreshData(fragment, displayList)
-            refreshState.value = LoadState.LOADED(hasContent = true, hasNext = hasNext)
-        } else {
-            refreshState.value = LoadState.LOADED(hasContent = false, hasNext = false)
         }
+        refreshState.value = LoadState.LOADED(
+            hasContent = displayList.isNotEmpty(),
+            hasNext = hasNext && (displayList.isNotEmpty() || keepEmptySearchPages),
+        )
     }
 
     override suspend fun suspendLoadMore(
@@ -59,14 +66,16 @@ open class PixivListRepository<ModelT, FragmentT : NavFragment>(
     ) {
         val nextUrl = _nextUrl.value
         if (nextUrl?.isNotEmpty() == true) {
-            val resp = requestImpl(nextUrl)
+            val resp = prepareResponse(loadNextPage(nextUrl))
             val displayList = visibleItems(resp.displayList)
             val hasNext = resp.nextPageUrl != null
+            // An empty public search page can still have a continuation.
+            val canLoadMore = hasNext && (resp.displayList.isNotEmpty() || keepEmptySearchPages)
             if (displayList.isNotEmpty()) {
+                val wasEmpty = keepEmptySearchPages && holderList.value.isNullOrEmpty()
                 applyLoadMoreData(fragment, displayList)
+                if (wasEmpty) refreshState.value = LoadState.LOADED(hasContent = true, hasNext = canLoadMore)
             }
-            // 整页都被屏蔽时还有下一页，不能当成到底了
-            val canLoadMore = resp.displayList.isNotEmpty() && hasNext
             loadMoreState.value = LoadState.LOADED(hasContent = true, hasNext = canLoadMore)
         } else {
             loadMoreState.value = LoadState.LOADED(hasContent = true, hasNext = false)
@@ -120,27 +129,14 @@ open class PixivListRepository<ModelT, FragmentT : NavFragment>(
         holderList.value = pages
     }
 
-    private suspend fun loaderImpl(nextUrl: String? = null): ListShow<ModelT> {
-        return if (nextUrl == null) {
-            val responseCache = _responseCache
-            if (responseCache != null) {
-                val cached = responseCache.get()
-                if (cached != null) {
-                    cached
-                } else {
-                    val ret = loader.invoke()
-                    responseCache.put(ret)
-                    ret
-                }
-            } else {
-                loader.invoke()
-            }
-        } else {
-            val responseBody = Client.appApi.generalGet(nextUrl)
-            val str = responseBody.string()
-            val obj = Util.gson.fromJson(str, classSpec)
-            obj as ListShow<ModelT>
-        }
+    private suspend fun loadFirstPage(): ListShow<ModelT> {
+        val cache = _responseCache ?: return loader()
+        return cache.get() ?: loader().also { cache.put(it) }
+    }
+
+    protected open suspend fun loadNextPage(nextUrl: String): ListShow<ModelT> {
+        val body = Client.appApi.generalGet(nextUrl)
+        return Util.gson.fromJson(body.string(), classSpec) as ListShow<ModelT>
     }
 
     open suspend fun onResponseReady(resp: ListShow<ModelT>) {
@@ -149,8 +145,7 @@ open class PixivListRepository<ModelT, FragmentT : NavFragment>(
 
     private var classSpec: Class<*>? = null
 
-    private suspend fun requestImpl(nextUrl: String? = null): ListShow<ModelT> {
-        val resp = loaderImpl(nextUrl)
+    private suspend fun prepareResponse(resp: ListShow<ModelT>): ListShow<ModelT> {
         onResponseReady(resp)
         classSpec = resp::class.java
         Timber.d("PixivListRepository requestImpl ${classSpec?.simpleName}")

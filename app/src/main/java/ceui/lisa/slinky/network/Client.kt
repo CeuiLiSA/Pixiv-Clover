@@ -40,18 +40,37 @@ object Client {
         createAPPAPI(OAuthAPI::class.java, OAUTH_HOST, false)
     }
 
+    internal val borrowedSearchApi: API by lazy {
+        createAPPAPI(API::class.java, APP_API_HOST, false, useLoggedInAccount = false)
+    }
+
+    internal val borrowedAuthApi: OAuthAPI by lazy {
+        createAPPAPI(OAuthAPI::class.java, OAUTH_HOST, false, useLoggedInAccount = false)
+    }
+
     val webApi: PixivWebApi by lazy {
         createWebAPIService(PixivWebApi::class.java, WEB_API_HOST)
     }
 
-    private fun <T> createAPPAPI(service: Class<T>, hostUrl: String, autoRefreshToken: Boolean): T {
+    private fun <T> createAPPAPI(
+        service: Class<T>,
+        hostUrl: String,
+        autoRefreshToken: Boolean,
+        useLoggedInAccount: Boolean = true,
+    ): T {
         val httpBuilder = OkHttpClient.Builder()
             .connectTimeout(REQUIEST_TIME, TimeUnit.SECONDS)
             .writeTimeout(REQUIEST_TIME, TimeUnit.SECONDS)
             .readTimeout(REQUIEST_TIME, TimeUnit.SECONDS)
             .protocols(listOf(Protocol.HTTP_1_1))
 
-        httpBuilder.addInterceptor(HeaderInterceptor())
+        httpBuilder.addInterceptor(HeaderInterceptor(useLoggedInAccount))
+        if (!useLoggedInAccount) {
+            // A borrowed request holds the shared session lease. Bound the whole call, including slow bodies.
+            httpBuilder.callTimeout(REQUIEST_TIME, TimeUnit.SECONDS)
+            httpBuilder.followRedirects(false)
+            httpBuilder.retryOnConnectionFailure(false)
+        }
 
         if (autoRefreshToken) {
             httpBuilder.addInterceptor(TokenFetcherInterceptor())
