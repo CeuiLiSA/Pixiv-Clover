@@ -31,6 +31,9 @@ class CenterPageRepository : CustomRepository<CenterFragment>() {
         val items = mutableListOf<SlinkyItem>()
         items.add(SpaceHolder(height = 50.pxValue))
         items.add(CategoryHolder())
+        items.add(RankLink("特色榜单", "作品 · 画师 · 标签 · 系列") {
+            pushFragment(R.id.shaftRankIndexFragment)
+        })
         items.add(
             RedSectionHeaderHolder(
                 fragment.getString(R.string.recommend_user),

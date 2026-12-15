@@ -32,7 +32,7 @@ class NovelListRepository<FragmentT : NavFragment>(
     muteRule = muteRule,
 )
 
-class NovelHolder(val novel: Novel) : SlinkyItem(), MuteSubjectItem {
+class NovelHolder(val novel: Novel, val rankLabel: String? = null) : SlinkyItem(), MuteSubjectItem {
 
     override val muteSubject: Any get() = novel
 
@@ -42,7 +42,7 @@ class NovelHolder(val novel: Novel) : SlinkyItem(), MuteSubjectItem {
     }
 
     override fun areContentsTheSame(other: SlinkyItem): Boolean {
-        return novel == (other as? NovelHolder)?.novel
+        return other is NovelHolder && novel == other.novel && rankLabel == other.rankLabel
     }
 }
 
@@ -51,6 +51,8 @@ class NovelViewHolder(aa: ItemNovelBinding) : SlinkyViewHolder<ItemNovelBinding,
 
     override fun onBindViewHolder(item: NovelHolder) {
         super.onBindViewHolder(item)
+        binding.rankLabel.isVisible = item.rankLabel != null
+        binding.rankLabel.text = item.rankLabel
 
         val liveDataNovel = ObjectPool.get<Novel>(item.novel.id)
         binding.item = liveDataNovel

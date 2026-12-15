@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <!-- ShaftApiV2Client's default ranking origin. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">36.138.103.18</domain>
+    </domain-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">pixiv.net</domain>
         <domain includeSubdomains="true">pximg.net</domain>

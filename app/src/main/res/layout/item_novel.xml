@@ -44,6 +44,17 @@
                 android:layout_height="match_parent">
 
                 <TextView
+                    android:id="@+id/rank_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/tab_selected"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    android:layout_marginTop="6dp" />
+
+                <TextView
                     android:id="@+id/novel_title"
                     android:textSize="16sp"
                     android:maxLines="2"

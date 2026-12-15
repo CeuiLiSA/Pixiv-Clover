@@ -23,6 +23,17 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <TextView
+                android:id="@+id/rank_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/tab_selected"
+                android:textSize="12sp"
+                android:visibility="gone"
+                android:layout_marginStart="6dp" />
+
             <include
                 android:id="@+id/user_snap_layout"
                 layout="@layout/item_user_snap"

@@ -5,6 +5,18 @@
     app:startDestination="@id/homeFragment">
 
     <fragment
+        android:id="@+id/shaftRankIndexFragment"
+        android:name="ceui.lisa.slinky.ui.ShaftRankIndexFragment" />
+
+    <fragment
+        android:id="@+id/shaftRankFragment"
+        android:name="ceui.lisa.slinky.ui.ShaftRankFragment">
+        <argument android:name="rank" app:argType="string" />
+        <argument android:name="primeKey" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+        <argument android:name="primeTitle" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+    </fragment>
+
+    <fragment
         android:id="@+id/navigation_caption_fragment"
         android:name="ceui.lisa.slinky.ui.CaptionFragment"
         android:label="CaptionFragment">

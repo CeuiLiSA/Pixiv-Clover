@@ -107,7 +107,7 @@ inline fun <reified ActionReceiverT> View.findActionReceiverOrNull(): ActionRece
     return fragment?.findActionReceiverOrNull<ActionReceiverT>()
 }
 
-class IllustItem(val illust: Illust) : SlinkyItem(), MuteSubjectItem {
+class IllustItem(val illust: Illust, val rankLabel: String? = null) : SlinkyItem(), MuteSubjectItem {
 
     override val muteSubject: Any get() = illust
 
@@ -120,7 +120,7 @@ class IllustItem(val illust: Illust) : SlinkyItem(), MuteSubjectItem {
     }
 
     override fun areContentsTheSame(other: SlinkyItem): Boolean {
-        return illust == (other as? IllustItem)?.illust
+        return other is IllustItem && illust == other.illust && rankLabel == other.rankLabel
     }
 }
 
@@ -131,6 +131,8 @@ class IllustItemViewHolder(aa: ItemIllustBinding) :
 
     override fun onBindViewHolder(item: IllustItem) {
         super.onBindViewHolder(item)
+        binding.rankLabel.isVisible = item.rankLabel != null
+        binding.rankLabel.text = item.rankLabel
 
         val illust = item.illust
         val params = binding.imageView.layoutParams

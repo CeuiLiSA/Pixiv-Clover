@@ -22,6 +22,22 @@
             android:background="@drawable/image_place_holder"
             android:scaleType="centerCrop" />
 
+        <TextView
+            android:id="@+id/rank_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/tab_selected"
+            android:textSize="12sp"
+            android:visibility="gone"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="4dp"
+            android:layout_marginEnd="54dp"
+            android:background="@drawable/round_corner_p_size"
+            android:paddingHorizontal="5dp"
+            android:paddingVertical="2dp" />
+
         <ceui.lisa.slinky.styles.ProgressImageButton
             visibleOrGone="@{item.id > 0 &amp;&amp; item.user.id > 0}"
             android:id="@+id/bookmark"

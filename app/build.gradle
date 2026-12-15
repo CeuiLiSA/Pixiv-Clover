@@ -30,6 +30,9 @@ android {
         versionName "0.2.1"
         buildConfigField 'String', 'PIXSHAFT_HMAC', groovy.json.JsonOutput.toJson(pixshaftHmac)
 
+        buildConfigField 'String', 'SHAFT_EVENTS_BASE_URL', groovy.json.JsonOutput.toJson(
+                providers.gradleProperty('SHAFT_EVENTS_BASE_URL').getOrElse('http://36.138.103.18:30009/'))
+
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 

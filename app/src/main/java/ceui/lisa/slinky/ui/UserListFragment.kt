@@ -3,7 +3,7 @@ package ceui.lisa.slinky.ui
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
-import android.widget.ImageView
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.findFragment
 import androidx.fragment.app.viewModels
@@ -20,7 +20,6 @@ import ceui.lisa.slinky.core.setUpSlinkyList
 import ceui.lisa.slinky.databinding.FragmentSlinkyListBinding
 import ceui.lisa.slinky.databinding.ItemUserPreviewBinding
 import ceui.lisa.slinky.dipToPx
-import ceui.lisa.slinky.models.Illust
 import ceui.lisa.slinky.models.User
 import ceui.lisa.slinky.models.UserPreview
 import ceui.lisa.slinky.models.UserPreviewResponse
@@ -133,14 +132,14 @@ class UserListFragment : SlinkyListFragment(), PostAction {
     }
 }
 
-class UserPreviewHolder(val preview: UserPreview) : SlinkyItem() {
+class UserPreviewHolder(val preview: UserPreview, val rankLabel: String? = null) : SlinkyItem() {
 
     override fun areItemsTheSame(other: SlinkyItem): Boolean {
         return preview.user?.id == (other as? UserPreviewHolder)?.preview?.user?.id
     }
 
     override fun areContentsTheSame(other: SlinkyItem): Boolean {
-        return preview == (other as? UserPreviewHolder)?.preview
+        return other is UserPreviewHolder && preview == other.preview && rankLabel == other.rankLabel
     }
 }
 
@@ -151,6 +150,8 @@ class UserPreviewViewHolder(aa: ItemUserPreviewBinding) :
 
     override fun onBindViewHolder(item: UserPreviewHolder) {
         super.onBindViewHolder(item)
+        binding.rankLabel.isVisible = item.rankLabel != null
+        binding.rankLabel.text = item.rankLabel
         val userId = item.preview.user?.id ?: 0L
         if (userId != 0L) {
             binding.userSnapLayout.lifecycleOwner = lifecycleOwner
@@ -183,20 +184,23 @@ class UserPreviewViewHolder(aa: ItemUserPreviewBinding) :
             binding.userSnapLayout.userHead.setOnClickListener(onClickUser)
         }
 
-        if ((item.preview.illusts?.size ?: 0) == 3) {
+        val illusts = item.preview.illusts.orEmpty()
+        if (illusts.size == 3 || (item.rankLabel != null && illusts.isNotEmpty())) {
             binding.userIllustFrame.isVisible = true
             binding.extraPlaceHolder.isVisible = false
-            val illusts = requireNotNull(item.preview.illusts)
-            val operation: (Illust, ImageView) -> Unit = { data, imageView ->
+            listOf(binding.imageView4, binding.imageView5, binding.imageView6).forEachIndexed { index, imageView ->
+                val data = illusts.getOrNull(index)
+                imageView.isInvisible = data == null
+                if (data == null) {
+                    Glide.with(context).clear(imageView)
+                    imageView.setOnClickListener(null)
+                    return@forEachIndexed
+                }
                 Glide.with(context).load(data.image_urls?.square_medium?.toGlideUrl()).into(imageView)
                 imageView.setOnClick {
                     it.findFragment<NavFragment>().onClickIllustImpl(data)
                 }
             }
-
-            operation.invoke(illusts[0], binding.imageView4)
-            operation.invoke(illusts[1], binding.imageView5)
-            operation.invoke(illusts[2], binding.imageView6)
         } else {
             binding.userIllustFrame.isVisible = false
             binding.extraPlaceHolder.isVisible = true

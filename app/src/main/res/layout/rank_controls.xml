@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/options"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@null"
+            app:tabIndicatorColor="@color/tab_selected"
+            app:tabIndicatorFullWidth="false"
+            app:tabMode="auto"
+            app:tabSelectedTextColor="@color/tab_selected"
+            app:tabTextColor="@color/colorWhite80" />
+
+        <TextView
+            android:id="@+id/period"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/round_corner_white15_r20"
+            android:gravity="center"
+            android:minHeight="40dp"
+            android:paddingHorizontal="12dp"
+            android:textColor="@color/white"
+            android:visibility="gone" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/notice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="@color/colorWhite80"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

@@ -1,6 +1,7 @@
 package ceui.lisa.slinky.network.search
 
 import ceui.lisa.slinky.network.Util
+import ceui.lisa.slinky.network.pixshaftSignature
 import ceui.pixiv.nana7mi.session.AcquireResult
 import ceui.pixiv.nana7mi.session.BorrowSource
 import ceui.pixiv.nana7mi.session.BorrowedAccount
@@ -11,7 +12,6 @@ import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okio.Buffer
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -24,8 +24,6 @@ import timber.log.Timber
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 
 internal data class LoanAccount(
     val access_token: String?,
@@ -64,11 +62,7 @@ internal class PixshaftBorrowClient(baseUrl: String, signingKey: String) {
             .addInterceptor(Interceptor { chain ->
                 val request = chain.request()
                 val body = request.body() ?: return@Interceptor chain.proceed(request)
-                val buffer = Buffer()
-                body.writeTo(buffer)
-                val mac = Mac.getInstance("HmacSHA256")
-                mac.init(SecretKeySpec(signingKey.toByteArray(Charsets.UTF_8), "HmacSHA256"))
-                val signature = mac.doFinal(buffer.readByteArray()).toHex()
+                val signature = body.pixshaftSignature(signingKey)
                 chain.proceed(request.newBuilder().header("X-Shaft-Sign", signature).build())
             })
             .build())

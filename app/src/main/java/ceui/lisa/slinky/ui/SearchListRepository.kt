@@ -10,7 +10,6 @@ import ceui.lisa.slinky.models.Novel
 import ceui.lisa.slinky.models.NovelResponse
 import ceui.lisa.slinky.models.User
 import ceui.lisa.slinky.network.Client
-import ceui.lisa.slinky.network.ObjectPool
 import ceui.lisa.slinky.network.Settings
 import ceui.lisa.slinky.network.paging.ListShow
 import ceui.lisa.slinky.network.search.BORROWED_NOVEL_SEARCH_TARGET
@@ -315,32 +314,13 @@ internal class PremiumSearchPager<Page : Any>(
         searchCache?.takeIf { idempotencyEnabled }?.page(key(), pageType, includeSourceInBody, publicPage)
 }
 
-private fun User.withViewerState(): User = copy(is_followed = ObjectPool.get<User>(id).value?.is_followed)
-
 private fun IllustResponse.withViewerState(): IllustResponse = copy(
-    illusts = illusts.orEmpty().filter(Illust::isPublicSearchResult).map { illust ->
-        illust.copy(
-            is_bookmarked = ObjectPool.get<Illust>(illust.id).value?.is_bookmarked,
-            is_muted = ObjectPool.get<Illust>(illust.id).value?.is_muted,
-            user = illust.user?.withViewerState(),
-        )
-    },
+    illusts = illusts.orEmpty().filter(Illust::isPublicSearchResult).map { it.withViewerState() },
 )
 
 private fun NovelResponse.withViewerState(): NovelResponse = copy(
-    novels = novels.orEmpty().filter(Novel::isPublicSearchResult).map { novel ->
-        novel.copy(
-            is_bookmarked = ObjectPool.get<Novel>(novel.id).value?.is_bookmarked,
-            is_muted = ObjectPool.get<Novel>(novel.id).value?.is_muted,
-            user = novel.user?.withViewerState(),
-        )
-    },
+    novels = novels.orEmpty().filter(Novel::isPublicSearchResult).map { it.withViewerState() },
 )
-
-private fun Illust.isPublicSearchResult(): Boolean = visible != false && (restrict ?: 0) == 0
-
-private fun Novel.isPublicSearchResult(): Boolean =
-    visible != false && is_mypixiv_only != true && (restrict ?: 0) == 0
 
 internal fun IllustResponse.forSharedCache(): IllustResponse = copy(
     illusts = illusts.orEmpty().filter(Illust::isPublicSearchResult).map {
