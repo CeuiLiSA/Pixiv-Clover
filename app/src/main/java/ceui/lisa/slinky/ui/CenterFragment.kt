@@ -2,10 +2,11 @@ package ceui.lisa.slinky.ui
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.view.WindowCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.marginBottom
-import androidx.core.view.updatePadding
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.findFragment
 import ceui.lisa.annotations.ItemHolder
 import ceui.lisa.slinky.R
@@ -76,13 +77,15 @@ class CenterFragment : SlinkyListFragment(), PostAction, SeeMoreAction,
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.toolbarContainer.visibleOrGone = false
-        // Home overlays both bars on its pager. Keep the entire scrollable list between them.
-        val list = binding.listView
+        // Keep Home's overlays outside RecyclerView's scroll coordinates. Restoring a list
+        // before the bars are measured must not shift its saved anchor by the header height.
+        val viewport = binding.rootLayout
         parentFragment?.view?.findViewById<View>(R.id.header_layout)?.doOnLayout {
-            list.updatePadding(top = it.height)
+            // The profile text may bind after the first layout when navigating back.
+            viewport.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = maxOf(60.pxValue, it.height) }
         }
         parentFragment?.view?.findViewById<View>(R.id.bottom_bar)?.doOnLayout {
-            list.updatePadding(bottom = it.height + it.marginBottom)
+            viewport.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = it.height + it.marginBottom }
         }
         setUpSlinkyList(binding.listView, binding.refreshLayout, binding.itemLoading, viewModel)
     }
