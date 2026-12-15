@@ -1,0 +1,5 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <size android:height="3dp" />
+    <corners android:radius="2dp" />
+    <solid android:color="@color/tab_selected" />
+</shape>

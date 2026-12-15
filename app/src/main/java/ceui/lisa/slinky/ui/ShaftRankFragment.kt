@@ -90,7 +90,7 @@ class ShaftRankFragment : SlinkyListFragment(), UserAction, TagAction {
             controls.period.isEnabled = periods.size > 1
             controls.period.text = model.query.period.orEmpty() + if (periods.size > 1) " ▾" else ""
             controls.period.setOnClick {
-                val choices = periods.map { "${it.key}    ·    ${it.count} 部作品" }.toTypedArray()
+                val choices = periods.map { "${it.key}    ·    ${formatRankCount(it.count.toLong())} 部作品" }.toTypedArray()
                 AlertDialog.Builder(requireContext())
                     .setTitle(if (rank == ShaftRank.YEAR) "选择年份" else "选择月份")
                     .setSingleChoiceItems(choices, periods.indexOfFirst { it.key == model.query.period }) { dialog, index ->

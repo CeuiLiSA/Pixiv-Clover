@@ -2,6 +2,10 @@ package ceui.lisa.slinky.ui
 
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.WindowCompat
+import androidx.core.view.doOnLayout
+import androidx.core.view.marginBottom
+import androidx.core.view.updatePadding
 import androidx.fragment.app.findFragment
 import ceui.lisa.annotations.ItemHolder
 import ceui.lisa.slinky.R
@@ -24,16 +28,14 @@ class CenterPageRepository : CustomRepository<CenterFragment>() {
 
     private val recommendUsers by lazy { RecommendUsersValueContent(coroutineScope) }
     private val pixivisions by lazy { PixivisionsValueContent(coroutineScope) }
+    private val ranks = DiscoverRanksHolder()
 
     override suspend fun suspendRefresh(
         fragment: CenterFragment
     ) {
         val items = mutableListOf<SlinkyItem>()
-        items.add(SpaceHolder(height = 50.pxValue))
+        items.add(ranks)
         items.add(CategoryHolder())
-        items.add(RankLink("特色榜单", "作品 · 画师 · 标签 · 系列") {
-            pushFragment(R.id.shaftRankIndexFragment)
-        })
         items.add(
             RedSectionHeaderHolder(
                 fragment.getString(R.string.recommend_user),
@@ -44,7 +46,6 @@ class CenterPageRepository : CustomRepository<CenterFragment>() {
         items.add(RecommendUserHolder(recommendUsers))
         items.add(PixivisionHolder(fragment, pixivisions))
         items.add(ButtonHolder())
-        items.add(SpaceHolder(height = 60.pxValue))
         holderList.value = items
         refreshState.value = LoadState.LOADED(hasContent = true, hasNext = false)
         recommendUsers.refresh()
@@ -57,10 +58,32 @@ class CenterFragment : SlinkyListFragment(), PostAction, SeeMoreAction,
 
     private val binding by viewBinding(FragmentSlinkyListBinding::bind)
     private val viewModel by listViewModel { CenterPageRepository() }
+    private var previousLightStatusBar = false
+
+    override fun onResume() {
+        super.onResume()
+        val bars = WindowCompat.getInsetsController(requireActivity().window, requireView())
+        previousLightStatusBar = bars.isAppearanceLightStatusBars
+        bars.isAppearanceLightStatusBars = false
+    }
+
+    override fun onPause() {
+        WindowCompat.getInsetsController(requireActivity().window, requireView())
+            .isAppearanceLightStatusBars = previousLightStatusBar
+        super.onPause()
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.toolbarContainer.visibleOrGone = false
+        // Home overlays both bars on its pager. Keep the entire scrollable list between them.
+        val list = binding.listView
+        parentFragment?.view?.findViewById<View>(R.id.header_layout)?.doOnLayout {
+            list.updatePadding(top = it.height)
+        }
+        parentFragment?.view?.findViewById<View>(R.id.bottom_bar)?.doOnLayout {
+            list.updatePadding(bottom = it.height + it.marginBottom)
+        }
         setUpSlinkyList(binding.listView, binding.refreshLayout, binding.itemLoading, viewModel)
     }
 

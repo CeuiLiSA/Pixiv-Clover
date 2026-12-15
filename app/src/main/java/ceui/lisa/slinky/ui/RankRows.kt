@@ -15,7 +15,27 @@ import ceui.lisa.slinky.network.rank.ShaftRank
 import ceui.lisa.slinky.ui.novel.NovelHolder
 import com.google.gson.JsonElement
 import java.io.Reader
-import kotlin.math.roundToInt
+import java.util.Locale
+import kotlin.math.roundToLong
+
+internal fun formatRankCount(count: Long): String {
+    fun compact(unit: Long, suffix: String) =
+        String.format(Locale.ROOT, "%.1f", count.toDouble() / unit).removeSuffix(".0") + suffix
+
+    // Promote at the rounding boundary so 9,999 reads as 1万, not 10千.
+    return when {
+        count < 1_000 -> count.toString()
+        count < 9_950 -> compact(1_000, "千")
+        count < 99_999_500 -> compact(10_000, "万")
+        else -> compact(100_000_000, "亿")
+    }
+}
+
+// The server already formats most badge values. Only shorten raw counts with a known unit.
+private val badgeCount = Regex("""(?<![\d.])\d{4,}(?=\s*(?:作|藏|部|浏览|收藏))""")
+private fun String.compactBadge() = badgeCount.replace(this) {
+    it.value.toLongOrNull()?.let(::formatRankCount) ?: it.value
+}
 
 private class PrimeEntry(val tag: ceui.lisa.slinky.models.Tag?, val file_path: String?, val preview_square_urls: List<String>?)
 
@@ -80,7 +100,7 @@ internal sealed interface RankRow {
 
     class Tag(val name: String, val count: Int, val position: Int, val image: String?) : RankRow {
         override fun item() = if (MuteStore.isTagMuted(name)) null else
-            RankLink("#$name", "$count 部作品", position, image) { searchTagImpl(name, false) }
+            RankLink("#$name", "${formatRankCount(count.toLong())} 部作品", position, image) { searchTagImpl(name, false) }
     }
 
     class Series(
@@ -131,9 +151,9 @@ internal fun RankPayload.rows(query: RankQuery, offset: Int): List<RankRow> {
             it.illust(query.restrict)?.takeUnless(Illust::isDisabled)
         })
         val metric = when (rank) {
-            ShaftRank.AVERAGE -> "平均收藏 ${artist.total_bookmarks / artist.work_count.coerceAtLeast(1)}"
-            ShaftRank.CONSISTENT -> artist.badge_text.orEmpty()
-            else -> "总收藏 ${artist.total_bookmarks}"
+            ShaftRank.AVERAGE -> "平均收藏 ${formatRankCount(artist.total_bookmarks / artist.work_count.coerceAtLeast(1))}"
+            ShaftRank.CONSISTENT -> artist.badge_text.orEmpty().compactBadge()
+            else -> "总收藏 ${formatRankCount(artist.total_bookmarks)}"
         }
         RankRow.Artist(preview, "#${offset + index + 1}  $metric")
     }
@@ -144,14 +164,15 @@ internal fun RankPayload.rows(query: RankQuery, offset: Int): List<RankRow> {
             if (entry.series_id <= 0) return@mapIndexedNotNull null
             val cover = if (query.novel) entry.cover_bean.novel(query.restrict) else entry.cover_bean.illust(query.restrict)
             if (entry.cover_bean?.isJsonObject == true && cover == null) return@mapIndexedNotNull null
-            val summary = listOfNotNull(entry.user?.name, "${entry.work_count} 部", "${entry.total_bookmarks} 收藏")
+            val summary = listOfNotNull(entry.user?.name, "${formatRankCount(entry.work_count.toLong())} 部",
+                "${formatRankCount(entry.total_bookmarks)} 收藏")
             return@mapIndexedNotNull RankRow.Series(entry.series_id, entry.title.orEmpty(), summary.joinToString(" · "),
                 position, entry.user?.id, query.novel, cover)
         }
-        val metric = entry.badge_text ?: when (rank) {
-            ShaftRank.VIEW -> "${entry.view_count} 浏览"
-            ShaftRank.TRENDING -> "热度 ${entry.score.roundToInt()}"
-            else -> "${entry.bookmark_count} 收藏"
+        val metric = entry.badge_text?.compactBadge() ?: when (rank) {
+            ShaftRank.VIEW -> "${formatRankCount(entry.view_count)} 浏览"
+            ShaftRank.TRENDING -> "热度 ${formatRankCount(entry.score.roundToLong())}"
+            else -> "${formatRankCount(entry.bookmark_count)} 收藏"
         }
         val label = "#$position  $metric"
         if (query.novel) entry.bean.novel(query.restrict)?.takeUnless(Novel::isDisabled)?.let { RankRow.Story(it, label) }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="rank_live" translatable="false">LIVE</string>
+    <string name="rank_recent_summary">大家此刻正在收藏的作品</string>
+    <style name="RankCategory" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

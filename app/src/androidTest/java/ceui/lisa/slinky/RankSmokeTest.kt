@@ -3,6 +3,10 @@ package ceui.lisa.slinky
 import android.content.Intent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.core.view.children
+import androidx.databinding.DataBindingUtil
+import androidx.navigation.fragment.FragmentNavigator
 import androidx.navigation.fragment.NavHostFragment
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -10,10 +14,11 @@ import androidx.test.runner.lifecycle.Stage
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import ceui.lisa.slinky.databinding.ItemDiscoverRanksBinding
 import ceui.lisa.slinky.network.rank.ShaftRank
+import ceui.lisa.slinky.ui.CenterFragment
+import ceui.lisa.slinky.ui.DiscoverRanksHolder
 import ceui.lisa.slinky.ui.ShaftRankFragment
-import ceui.lisa.slinky.ui.ShaftRankFragmentArgs
-import ceui.lisa.slinky.ui.ShaftRankIndexFragment
 import com.google.android.material.tabs.TabLayout
 import com.scwang.smart.refresh.layout.SmartRefreshLayout
 import org.junit.Assume.assumeTrue
@@ -53,7 +58,9 @@ class RankSmokeTest {
             activity.setContentView(container)
             activity.supportFragmentManager.beginTransaction().replace(container.id, host).commitNow()
             val graph = host.navController.navInflater.inflate(R.navigation.nav_graph)
-            graph.setStartDestination(R.id.shaftRankIndexFragment)
+            // Mount the real Discover tab without requiring a signed-in HomeFragment.
+            val home = graph.findNode(R.id.homeFragment) as FragmentNavigator.Destination
+            home.setClassName(CenterFragment::class.java.name)
             host.navController.graph = graph
         }
         fun awaitRows(title: String, previous: Int = 0): Int {
@@ -62,9 +69,7 @@ class RankSmokeTest {
                 Thread.sleep(200)
                 test.runOnMainSync {
                     val fragment = host.childFragmentManager.primaryNavigationFragment
-                    if (title == "index") {
-                        if (fragment !is ShaftRankIndexFragment) return@runOnMainSync
-                    } else if (fragment !is ShaftRankFragment ||
+                    if (fragment !is ShaftRankFragment ||
                         fragment.arguments?.getString("rank") != title.substringBefore(' ')
                     ) return@runOnMainSync
                     if (title.startsWith("PRIME detail") && fragment.arguments?.getString("primeKey") == null) return@runOnMainSync
@@ -79,14 +84,34 @@ class RankSmokeTest {
             }
             error("No rows for $title")
         }
-        try {
-            awaitRows("index")
-            Thread.sleep(1200)
-            test.runOnMainSync {
-                val list = host.requireView().findViewById<RecyclerView>(R.id.list_view)
-                check(list.adapter!!.itemCount == 23)
-                check(list.findViewHolderForAdapterPosition(1)!!.itemView.performClick())
+        var category = 0
+        fun openFromDiscover(rank: ShaftRank) {
+            repeat(50) {
+                var opened = false
+                test.runOnMainSync {
+                    val discover = host.childFragmentManager.primaryNavigationFragment as? CenterFragment
+                    val section = discover?.view?.findViewById<View>(R.id.discover_ranks) ?: return@runOnMainSync
+                    val binding = checkNotNull(DataBindingUtil.getBinding<ItemDiscoverRanksBinding>(section))
+                    check(binding.categories.selectedTabPosition == category)
+                    val shortcut = binding.shortcuts.children.filterIsInstance<TextView>().find { it.text == rank.title }
+                    val target = when {
+                        rank == ShaftRank.RECENT -> binding.hero
+                        shortcut != null -> shortcut
+                        else -> {
+                            category = DiscoverRanksHolder.groups.values.indexOfFirst { group -> group.any { it.rank == rank } }
+                            binding.categories.getTabAt(category)!!.select()
+                            binding.entries.children.single { it.findViewById<TextView>(R.id.title).text == rank.title }
+                        }
+                    }
+                    opened = target.performClick()
+                }
+                if (opened) return
+                Thread.sleep(100)
             }
+            error("Missing ${rank.title} on Discover")
+        }
+        try {
+            openFromDiscover(ShaftRank.BOOKMARK)
             val first = awaitRows("BOOKMARK")
             test.runOnMainSync {
                 val layout = host.requireView().findViewById<SmartRefreshLayout>(R.id.refresh_layout)
@@ -99,10 +124,8 @@ class RankSmokeTest {
             }
             awaitRows("BOOKMARK novel")
             for (rank in ShaftRank.entries.drop(1)) {
-                test.runOnMainSync {
-                    host.navController.popBackStack()
-                    host.navController.navigate(R.id.shaftRankFragment, ShaftRankFragmentArgs(rank.name).toBundle())
-                }
+                test.runOnMainSync { check(host.navController.popBackStack()) }
+                openFromDiscover(rank)
                 val count = awaitRows(rank.name)
                 if (rank == ShaftRank.PRIME) {
                     check(count == 202)

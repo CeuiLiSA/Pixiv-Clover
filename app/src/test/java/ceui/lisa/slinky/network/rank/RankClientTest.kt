@@ -3,7 +3,8 @@ package ceui.lisa.slinky.network.rank
 import ceui.lisa.slinky.BuildConfig
 import ceui.lisa.slinky.network.rank.ShaftRank.*
 import ceui.lisa.slinky.ui.RankRow
-import ceui.lisa.slinky.ui.ShaftRankIndexFragment
+import ceui.lisa.slinky.ui.DiscoverRanksHolder
+import ceui.lisa.slinky.ui.formatRankCount
 import ceui.lisa.slinky.ui.readPrimeTags
 import ceui.lisa.slinky.ui.rows
 import kotlinx.coroutines.runBlocking
@@ -30,6 +31,30 @@ class RankClientTest {
         pix.shutdown()
     }
 
+    @Test fun rankCountsUseCompactChineseUnits() {
+        assertEquals("999", formatRankCount(999))
+        assertEquals("1千", formatRankCount(1_000))
+        assertEquals("9.9千", formatRankCount(9_949))
+        assertEquals("1万", formatRankCount(9_950))
+        assertEquals("5.8万", formatRankCount(57_859))
+        assertEquals("1亿", formatRankCount(99_999_999))
+        assertEquals("32.1亿", formatRankCount(3_210_000_000))
+    }
+
+    @Test fun onlyMetricsAreShortenedInRankLabels() = runBlocking {
+        val client = client()
+        v2.enqueue(MockResponse().setBody("""{"items":[{"position":1234,"bookmark_count":57859,
+            "bean":{"id":3,"width":20,"height":20,"user":{"id":4,"account":"test"}}}]}"""))
+        val year = RankQuery(YEAR, period = "2026")
+        val work = client.load(year).payload.rows(year, 0).single() as RankRow.Illustration
+        assertEquals("#1234  5.8万 收藏", work.label)
+        pix.enqueue(MockResponse().setBody("""{"user_previews":[{"user":{"id":1},
+            "badge_text":"中位数 1.2万藏 · 1234 作稳定产出"}]}"""))
+        val artists = RankQuery(CONSISTENT)
+        val artist = client.load(artists).payload.rows(artists, 0).single() as RankRow.Artist
+        assertEquals("#1  中位数 1.2万藏 · 1.2千 作稳定产出", artist.label)
+    }
+
     @Test fun everyBoardHasOneEntryAndUsesItsFirstPartyRoute() = runBlocking {
         val client = client()
         val routes = mapOf(
@@ -42,7 +67,8 @@ class RankClientTest {
             CONSISTENT to "consistent-artists?sort=p50", CONVERSION to "conversion-works?scope=all",
             SINGLE to "single-works?scope=all", GALLERY to "gallery-works?tier=8p",
         )
-        val links = ShaftRankIndexFragment.groups.values.flatten()
+        val links = listOf(RECENT) + DiscoverRanksHolder.shortcuts.keys +
+            DiscoverRanksHolder.groups.values.flatten().map { it.rank }
         assertEquals(19, links.size)
         assertEquals(routes.keys + setOf(RECENT, TRENDING, PRIME), links.toSet())
         routes.forEach { (rank, route) ->
