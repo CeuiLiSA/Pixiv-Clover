@@ -5,6 +5,7 @@ import android.os.SystemClock
 import ceui.lisa.slinky.BuildConfig
 import ceui.lisa.slinky.network.Client
 import ceui.lisa.slinky.network.api.OAuthAPI
+import ceui.pixiv.nana7mi.session.AcquireResult
 import ceui.pixiv.nana7mi.session.AccountDispatcher
 import ceui.pixiv.nana7mi.session.AccountPayloadUpdater
 import ceui.pixiv.nana7mi.session.AccountTokenRefresher
@@ -14,6 +15,7 @@ import ceui.pixiv.nana7mi.session.FetchEventOutcome
 import ceui.pixiv.nana7mi.session.MembershipPolicy
 import ceui.pixiv.nana7mi.session.Nana7miSessionEngine
 import ceui.pixiv.nana7mi.session.PixivOAuthFailureMatcher
+import ceui.pixiv.nana7mi.session.RateLimitInfo
 import ceui.pixiv.nana7mi.session.RefreshedTokens
 import ceui.pixiv.nana7mi.session.SessionEvent
 import ceui.pixiv.nana7mi.session.SessionObserver
@@ -22,22 +24,57 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 import timber.log.Timber
 import java.io.File
 
+internal data class SearchRateLimitNotice(
+    val uid: Long,
+    val scope: String?,
+    val retryAfterSeconds: Long?,
+    val resetsAtMs: Long?,
+    val observedAtMs: Long,
+)
+
 internal object PremiumSearch {
     val isConfigured: Boolean get() = BuildConfig.PIXSHAFT_HMAC.isNotBlank()
     @Volatile
     private var host: BorrowSearchHost? = null
+
+    private val _rateLimitedNotice = MutableStateFlow<SearchRateLimitNotice?>(null)
+    val rateLimitedNotice: StateFlow<SearchRateLimitNotice?> = _rateLimitedNotice.asStateFlow()
 
     fun initialize(context: Context) {
         if (isConfigured) host = BorrowSearchHost(context.applicationContext ?: context)
     }
 
     suspend fun borrow(uid: Long): SearchBorrowing? = host?.borrow(uid)
+
+    internal fun recordRateLimit(uid: Long, info: RateLimitInfo, nowMs: Long = System.currentTimeMillis()) {
+        if (uid <= 0L) return
+        _rateLimitedNotice.value = SearchRateLimitNotice(
+            uid = uid,
+            scope = info.scope,
+            retryAfterSeconds = info.retryAfterSeconds,
+            resetsAtMs = info.resetsAtMs,
+            observedAtMs = nowMs,
+        )
+    }
+
+    fun clearRateLimit(uid: Long? = null, invalidateConfig: Boolean = false) {
+        val current = _rateLimitedNotice.value
+        if (uid == null || current == null || current.uid == uid) {
+            _rateLimitedNotice.value = null
+        }
+        if (invalidateConfig) {
+            host?.invalidateConfig()
+        }
+    }
 }
 
 internal data class SearchBorrowing(
@@ -59,7 +96,15 @@ private class BorrowSearchHost(context: Context) {
         borrowSource = BorrowSource.variant("clover", BuildConfig.BUILD_TYPE)
         dispatcher = AccountDispatcher { request ->
             val includeSource = cachedConfig?.value?.nana7miSourceEnabled == true
-            client.dispatch(request, includeSource)
+            val result = client.dispatch(request, includeSource)
+            when (result) {
+                is AcquireResult.RateLimited ->
+                    PremiumSearch.recordRateLimit(request.requesterUid, result.info)
+                is AcquireResult.Success ->
+                    PremiumSearch.clearRateLimit(request.requesterUid)
+                else -> Unit
+            }
+            result
         }
         tokenRefresher = AccountTokenRefresher { uid, refreshToken ->
             refreshBorrowedToken(uid, refreshToken)
@@ -94,6 +139,10 @@ private class BorrowSearchHost(context: Context) {
             includeSourceInBody = config.nana7miSourceEnabled == true,
             cacheBypassEnabled = config.nana7miSearchCacheBypassEnabled == true,
         )
+    }
+
+    fun invalidateConfig() {
+        cachedConfig = null
     }
 
     private suspend fun loadConfig(uid: Long): BorrowConfig? = configMutex.withLock {

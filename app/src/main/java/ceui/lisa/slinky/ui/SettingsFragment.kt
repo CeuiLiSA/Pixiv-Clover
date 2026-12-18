@@ -6,6 +6,8 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.map
 import androidx.recyclerview.widget.LinearLayoutManager
 import ceui.lisa.slinky.R
+import ceui.lisa.slinky.billing.MembershipStore
+import ceui.lisa.slinky.billing.PlayBillingManager
 import ceui.lisa.slinky.core.CustomRepository
 import ceui.lisa.slinky.core.LoadState
 import ceui.lisa.slinky.core.SlinkyListFragment
@@ -54,6 +56,22 @@ class SettingsRepository : CustomRepository<SettingsFragment>() {
             val tagItems = mutableListOf<SlinkyItem>()
             val localSetting = requireLocalSetting()
             tagItems.add(TabSectionHolder(getString(R.string.general)))
+            val freeLabel = if (PlayBillingManager.isBillingSupported) {
+                getString(R.string.membership_status_free_short)
+            } else {
+                getString(R.string.membership_status_free_github)
+            }
+            tagItems.add(
+                TabHolder(
+                    getString(R.string.membership_title),
+                    MembershipStore.stateLiveData.map { snapshot ->
+                        formatMembershipSummaryLabel(snapshot, freeLabel) { tier, days ->
+                            getString(R.string.membership_status_active_short, tier, days)
+                        }
+                    }
+                ) {
+                    pushFragment(R.id.membershipFragment)
+                })
             tagItems.add(
                 TabToggleHolder(
                     getString(R.string.download_successfully_sound),

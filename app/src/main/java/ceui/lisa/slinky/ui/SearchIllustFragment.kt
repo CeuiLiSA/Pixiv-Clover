@@ -40,6 +40,9 @@ class SearchIllustFragment : SlinkyListFragment() {
             searchViewModel.popularRefreshEvent
         }
         binding.toolbarContainer.visibleOrGone = false
+        if (safeArgs.index != 0) {
+            attachSearchQuotaBanner(binding)
+        }
         setUpSlinkyList(
             binding.listView, binding.refreshLayout, binding.itemLoading, viewModel,
             searchRefreshEvent = refreshEvent,

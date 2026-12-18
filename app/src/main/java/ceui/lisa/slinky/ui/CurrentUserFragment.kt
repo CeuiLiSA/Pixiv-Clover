@@ -8,10 +8,16 @@ import androidx.core.view.updateLayoutParams
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.Observer
+import androidx.lifecycle.map
 import androidx.recyclerview.widget.LinearLayoutManager
 import ceui.lisa.annotations.ItemHolder
 import ceui.lisa.slinky.ActionItem
 import ceui.lisa.slinky.R
+import ceui.lisa.slinky.billing.CloverTier
+import ceui.lisa.slinky.billing.MembershipSnapshot
+import ceui.lisa.slinky.billing.MembershipStore
+import ceui.lisa.slinky.billing.PlayBillingManager
 import ceui.lisa.slinky.core.CustomRepository
 import ceui.lisa.slinky.core.LoadState
 import ceui.lisa.slinky.core.PreferencePool
@@ -89,6 +95,22 @@ class CurrentUserRepository(
 
             val tagItems = mutableListOf<SlinkyItem>()
             tagItems.add(BigUserSnapHolder(liveUser))
+            val freeLabel = if (PlayBillingManager.isBillingSupported) {
+                getString(R.string.membership_status_free_short)
+            } else {
+                getString(R.string.membership_status_free_github)
+            }
+            tagItems.add(
+                TabHolder(
+                    getString(R.string.membership_title),
+                    MembershipStore.stateLiveData.map { snapshot ->
+                        formatMembershipSummaryLabel(snapshot, freeLabel) { tier, days ->
+                            getString(R.string.membership_status_active_short, tier, days)
+                        }
+                    }
+                ) {
+                    pushFragment(R.id.membershipFragment)
+                })
             tagItems.add(TabHolder(getString(R.string.my_bookmark_illust)) {
                 pushFragment(
                     R.id.viewPagerFragment,
@@ -222,11 +244,20 @@ class BigUserSnapHolder(val userResponse: LiveData<UserResponse>) : SlinkyItem()
 class BigUserSnapViewHolder(aa: ItemBigUserSnapBinding) :
     SlinkyViewHolder<ItemBigUserSnapBinding, BigUserSnapHolder>(aa) {
 
+    private val membershipObserver = Observer<MembershipSnapshot> { snapshot ->
+        val tier = snapshot.activeTier()
+        binding.membershipTierBadge.isVisible = tier != CloverTier.FREE
+        if (tier != CloverTier.FREE) {
+            applyTierPill(binding.membershipTierBadge, tier)
+        }
+    }
+
     override fun onBindViewHolder(item: BigUserSnapHolder) {
         super.onBindViewHolder(item)
         item.userResponse.observe(lifecycleOwner) {
             binding.userResponse = it
         }
+        MembershipStore.stateLiveData.observe(lifecycleOwner, membershipObserver)
         binding.userRoot.setOnClick {
             item.userResponse.value?.user?.let { user ->
                 it.findActionReceiverOrNull<UserFullAction>()?.onClickUser(user)

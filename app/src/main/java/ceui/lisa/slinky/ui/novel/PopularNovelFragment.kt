@@ -8,6 +8,7 @@ import ceui.lisa.slinky.core.listViewModel
 import ceui.lisa.slinky.core.setUpSlinkyList
 import ceui.lisa.slinky.databinding.FragmentSlinkyListBinding
 import ceui.lisa.slinky.ui.SearchViewModel
+import ceui.lisa.slinky.ui.attachSearchQuotaBanner
 import ceui.lisa.slinky.ui.popularNovelSearchRepository
 import ceui.lisa.slinky.ui.viewBinding
 import ceui.lisa.slinky.utils.visibleOrGone
@@ -27,5 +28,6 @@ class PopularNovelFragment : SlinkyListFragment() {
             searchRefreshEvent = searchViewModel.popularRefreshEvent,
         )
         binding.toolbarContainer.visibleOrGone = false
+        attachSearchQuotaBanner(binding)
     }
 }

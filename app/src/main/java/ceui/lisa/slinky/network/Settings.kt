@@ -1,7 +1,9 @@
 package ceui.lisa.slinky.network
 
 import androidx.lifecycle.MutableLiveData
+import ceui.lisa.slinky.billing.MembershipStore
 import ceui.lisa.slinky.models.AccountResponse
+import ceui.lisa.slinky.network.search.PremiumSearch
 import ceui.lisa.slinky.ui.addRecentLoggedInUser
 import ceui.lisa.slinky.ui.settings.LOCAL_SETTING_KEY
 import ceui.lisa.slinky.ui.settings.LocalSetting
@@ -58,6 +60,8 @@ object Settings {
             ObjectPool.update(it)
         }
         loggedInAccount = accountResponse
+        MembershipStore.resetForAccountChange()
+        PremiumSearch.clearRateLimit(null, invalidateConfig = true)
         addRecentLoggedInUser(accountResponse)
     }
 
@@ -65,6 +69,8 @@ object Settings {
         MainScope().launch {
             requireGlobalPref().putString(USER_TAG, UN_LOGIN)
             loggedInAccount = buildLoggedInUser()
+            MembershipStore.resetForAccountChange()
+            PremiumSearch.clearRateLimit(null, invalidateConfig = true)
             AppUtils.relaunchApp()
         }
     }

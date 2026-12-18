@@ -8,6 +8,10 @@ import ceui.lisa.slinky.network.Util
 import ceui.lisa.slinky.network.requireGlobalPref
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import retrofit2.Response
@@ -85,6 +89,12 @@ internal class RankClient(
             .build().create(RankAuthApi::class.java),
         signingKey, deviceId, currentUid, clock,
     )
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun invalidatePlan(uid: Long) {
+        scope.launch { tickets.invalidatePlan(uid) }
+    }
 
     suspend fun periods(query: RankQuery): List<Period> {
         require(query.rank.hasPeriod)

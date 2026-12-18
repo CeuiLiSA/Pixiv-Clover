@@ -49,14 +49,35 @@
                     android:id="@+id/user_snap_layout"
                     layout="@layout/item_user_snap" />
 
-                <ImageView
-                    android:id="@+id/end_button"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical|end"
                     android:layout_marginTop="6dp"
                     android:layout_marginEnd="@dimen/default_content_horizontal_margin"
-                    android:src="@drawable/ic_search" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/membership_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="10dp"
+                        android:background="@drawable/bg_membership_pill_free"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:stateListAnimator="@animator/button_press_alpha"
+                        android:text="@string/membership_badge_upgrade"
+                        android:textColor="@color/colorWhite80"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:id="@+id/end_button"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:src="@drawable/ic_search" />
+                </LinearLayout>
 
             </FrameLayout>
 

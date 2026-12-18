@@ -47,6 +47,22 @@ android {
         }
     }
 
+    flavorDimensions += "channel"
+    productFlavors {
+        lite {
+            dimension "channel"
+            buildConfigField "String", "DISTRIBUTION_CHANNEL", '"lite"'
+            buildConfigField "boolean", "IS_LITE", "true"
+            buildConfigField "boolean", "PLAY_BILLING_ENABLED", "true"
+        }
+        github {
+            dimension "channel"
+            buildConfigField "String", "DISTRIBUTION_CHANNEL", '"github"'
+            buildConfigField "boolean", "IS_LITE", "false"
+            buildConfigField "boolean", "PLAY_BILLING_ENABLED", "false"
+        }
+    }
+
     buildTypes {
         release {
             if (signingPropertiesFile.exists()) {
@@ -135,6 +151,10 @@ dependencies {
 
 
     implementation 'com.google.android.flexbox:flexbox:3.0.0'
+
+    // Google Play Billing Library 8+ is linked ONLY into the `lite` (Google Play) flavor
+    // so the GitHub APK stays free of Play Billing binaries and the BILLING permission.
+    liteImplementation 'com.android.billingclient:billing:8.0.0'
 
     implementation platform('com.google.firebase:firebase-bom:32.7.4')
     implementation 'com.google.firebase:firebase-crashlytics-ktx'

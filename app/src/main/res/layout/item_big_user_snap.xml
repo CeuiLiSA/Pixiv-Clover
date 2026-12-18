@@ -96,6 +96,20 @@
                             android:text="@string/premium"
                             android:textSize="10sp" />
 
+                        <TextView
+                            android:id="@+id/membership_tier_badge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center_vertical"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/bg_membership_pill_pro"
+                            android:gravity="center"
+                            android:paddingHorizontal="6dp"
+                            android:textColor="#FF5BB0FF"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
                     </ceui.lisa.slinky.styles.ShrinkLayout>
 
 

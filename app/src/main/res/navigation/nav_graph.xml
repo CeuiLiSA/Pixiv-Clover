@@ -487,4 +487,9 @@
         android:id="@+id/navigation_notifications_fragment"
         android:name="ceui.lisa.slinky.ui.NotificationFragment"
         android:label="NotificationFragment" />
+
+    <fragment
+        android:id="@+id/membershipFragment"
+        android:name="ceui.lisa.slinky.ui.MembershipFragment"
+        android:label="MembershipFragment" />
 </navigation>

@@ -15,6 +15,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
+import ceui.lisa.slinky.billing.MembershipStore
+import ceui.lisa.slinky.billing.PlayBillingManager
 import ceui.lisa.slinky.databinding.ActivityMainBinding
 import ceui.lisa.slinky.models.AccountResponse
 import ceui.lisa.slinky.models.ErrorResponse
@@ -156,6 +158,14 @@ class MainActivity : FullScreenActivity() {
                     binding.bgLayout.pageBackground.setRenderEffect(null)
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (requireLoggedInUserId() > 0L) {
+            MembershipStore.refreshAsync()
+            PlayBillingManager.syncPendingPurchasesAsync(userInitiated = false)
         }
     }
 }

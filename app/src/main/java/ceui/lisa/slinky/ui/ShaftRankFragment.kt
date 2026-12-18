@@ -7,10 +7,15 @@ import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
+import ceui.lisa.slinky.R
+import ceui.lisa.slinky.billing.MembershipStore
 import ceui.lisa.slinky.core.LoadState
 import ceui.lisa.slinky.core.RefreshHint
 import ceui.lisa.slinky.core.SLAdapter
@@ -100,9 +105,36 @@ class ShaftRankFragment : SlinkyListFragment(), UserAction, TagAction {
                     }.show()
             }
         }
-        model.notice.observe(viewLifecycleOwner) {
-            controls.notice.text = it
-            controls.notice.isVisible = it.isNotEmpty()
+        fun updateNoticeView() {
+            val text = model.notice.value.orEmpty()
+            val locked = model.previewLocked.value == true
+            controls.notice.text = text
+            controls.notice.isVisible = text.isNotEmpty()
+            if (locked && text.isNotEmpty()) {
+                controls.notice.setBackgroundResource(R.drawable.bg_membership_banner)
+                controls.notice.setTextColor(0xFFFFE4A8.toInt())
+                controls.notice.setOnClick { pushFragment(R.id.membershipFragment) }
+            } else {
+                controls.notice.background = null
+                controls.notice.setTextColor(requireContext().getColor(R.color.colorWhite80))
+                controls.notice.setOnClickListener(null)
+                controls.notice.isClickable = false
+            }
+        }
+        model.notice.observe(viewLifecycleOwner) { updateNoticeView() }
+        model.previewLocked.observe(viewLifecycleOwner) { updateNoticeView() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                MembershipStore.state.collect { snapshot ->
+                    val currentUid = Settings.loggedInAccount.user?.id ?: -1L
+                    if (model.previewLocked.value == true &&
+                        snapshot.uid == currentUid &&
+                        snapshot.activeTier().satisfies(model.rank.tier)
+                    ) {
+                        model.refresh(RefreshHint.pullToRefresh())
+                    }
+                }
+            }
         }
         model.items.observe(viewLifecycleOwner) { adapter.submitList(it) }
         binding.refreshLayout.setEnableLoadMoreWhenContentNotFull(true)
@@ -145,6 +177,7 @@ internal class ShaftRankViewModel(application: Application, private val state: S
     val moreState = MutableLiveData<LoadState>()
     val periods = MutableLiveData<List<Period>>()
     val notice = MutableLiveData<String>()
+    val previewLocked = MutableLiveData(false)
     private var rows = emptyList<RankRow>()
     private var offset = 0
     private var next: String? = null
@@ -179,6 +212,7 @@ internal class ShaftRankViewModel(application: Application, private val state: S
         job?.cancel()
         next = null
         notice.value = ""
+        previewLocked.value = false
         moreState.value = LoadState.LOADED(hasNext = false)
         job = load(hint)
     }
@@ -225,8 +259,12 @@ internal class ShaftRankViewModel(application: Application, private val state: S
             items.value = if (first) fresh else items.value.orEmpty() + fresh
             offset = start + page.payload.size
             next = page.next
+            previewLocked.value = page.preview
             notice.value = when {
-                page.preview -> "当前为预览，查看完整榜单需要 ${rank.tier.name} 权限"
+                page.preview -> getApplication<Application>().getString(
+                    R.string.membership_rank_preview_cta,
+                    rank.tier.name,
+                )
                 page.payload.complete == false -> "榜单数据仍在更新中"
                 else -> ""
             }
@@ -237,7 +275,16 @@ internal class ShaftRankViewModel(application: Application, private val state: S
             throw e
         } catch (e: Exception) {
             progress.value = LoadState.ERROR(e)
-            if (!first && !empty) notice.value = e.message.orEmpty()
+            val isPlanError = e.message?.contains("查看完整榜单的权限") == true
+            if (isPlanError) {
+                previewLocked.value = true
+                notice.value = getApplication<Application>().getString(
+                    R.string.membership_rank_preview_cta,
+                    rank.tier.name,
+                )
+            } else if (!first && !empty) {
+                notice.value = e.message.orEmpty()
+            }
             if (!first && empty) moreState.value = LoadState.LOADED(false, next != null)
         }
     }

@@ -11,6 +11,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Observer
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.FragmentNavigator
 import androidx.navigation.fragment.findNavController
@@ -19,12 +21,15 @@ import androidx.viewbinding.ViewBinding
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import ceui.lisa.slinky.R
+import ceui.lisa.slinky.billing.MembershipStore
+import ceui.lisa.slinky.billing.PlayBillingManager
 import ceui.lisa.slinky.databinding.FragmentTabWithBottomBarBinding
 import ceui.lisa.slinky.requireLoggedInAccount
 import ceui.lisa.slinky.styles.BottomItem
 import ceui.lisa.slinky.styles.SlinkyBottomBar
 import ceui.lisa.slinky.utils.visibleOrGone
 import com.blankj.utilcode.util.ActivityUtils
+import kotlinx.coroutines.launch
 import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KProperty
 
@@ -101,6 +106,21 @@ class HomeFragment : NavFragment(R.layout.fragment_tab_with_bottom_bar) {
                 R.id.searchFragment,
                 SearchFragmentArgs(ViewPagerContentType.TYPE_SEARCH_KEY_WORD).toBundle()
             )
+        }
+        val freeBadgeLabel = if (PlayBillingManager.isBillingSupported) {
+            getString(R.string.membership_badge_upgrade)
+        } else {
+            getString(R.string.membership_badge_member)
+        }
+        binding.membershipBadge.setOnClick {
+            pushFragment(R.id.membershipFragment)
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                MembershipStore.state.collect { snapshot ->
+                    applyTierPill(binding.membershipBadge, snapshot.activeTier(), freeLabel = freeBadgeLabel)
+                }
+            }
         }
         binding.userSnapLayout.user = MutableLiveData(requireLoggedInAccount().user)
         binding.userSnapLayout.followLayout.visibleOrGone = false

@@ -133,6 +133,17 @@ internal class RankTickets(
         }
     }
 
+    /** Force next rank request for [uid] to re-check plan and mint a fresh entitlement ticket. */
+    suspend fun invalidatePlan(uid: Long) = mutex.withLock {
+        if (owner == uid || uid <= 0L) {
+            plan = null
+            cached = null
+            checkPlanAfter = 0L
+            refreshAfter = 0L
+            renewAfter = 0L
+        }
+    }
+
     // Clover has no subscription listener. Recheck on demand, never sharing a decision across
     // accounts or keeping it past the subscription deadline. A trial quota is not an owned plan.
     private suspend fun refreshPlan(uid: Long, start: Long) {

@@ -1,6 +1,8 @@
 package ceui.lisa.slinky
 
 import android.app.Application
+import ceui.lisa.slinky.billing.MembershipStore
+import ceui.lisa.slinky.billing.PlayBillingManager
 import ceui.lisa.slinky.core.PreferencePool
 import ceui.lisa.slinky.mute.MuteStore
 import ceui.lisa.slinky.network.RoomDB
@@ -22,6 +24,8 @@ class Slinky : Application() {
         Timber.plant(Timber.DebugTree())
         Settings.loadSettings()
         PremiumSearch.initialize(this)
+        PlayBillingManager.initialize(this)
+        MembershipStore.refreshAsync()
         PreferencePool.load()
     }
 }

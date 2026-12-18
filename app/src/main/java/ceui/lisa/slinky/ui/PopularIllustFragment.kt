@@ -24,6 +24,7 @@ class PopularIllustFragment : SlinkyListFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.toolbarContainer.visibleOrGone = false
+        attachSearchQuotaBanner(binding)
         setUpSlinkyList(
             binding.listView, binding.refreshLayout, binding.itemLoading, viewModel,
             searchRefreshEvent = searchViewModel.popularRefreshEvent,
