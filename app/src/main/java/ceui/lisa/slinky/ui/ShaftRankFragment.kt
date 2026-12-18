@@ -131,7 +131,7 @@ class ShaftRankFragment : SlinkyListFragment(), UserAction, TagAction {
                         snapshot.uid == currentUid &&
                         snapshot.activeTier().satisfies(model.rank.tier)
                     ) {
-                        model.refresh(RefreshHint.pullToRefresh())
+                        model.unlockAndRefresh(currentUid)
                     }
                 }
             }
@@ -217,6 +217,18 @@ internal class ShaftRankViewModel(application: Application, private val state: S
         job = load(hint)
     }
 
+    fun unlockAndRefresh(uid: Long) {
+        job?.cancel()
+        next = null
+        notice.value = ""
+        previewLocked.value = false
+        moreState.value = LoadState.LOADED(hasNext = false)
+        job = viewModelScope.launch {
+            client.invalidatePlanNow(uid)
+            loadPage(RefreshHint.pullToRefresh())
+        }
+    }
+
     fun retryOrContinue() {
         if (items.value.isNullOrEmpty() && next != null) more() else refresh(RefreshHint.retry())
     }
@@ -227,6 +239,10 @@ internal class ShaftRankViewModel(application: Application, private val state: S
     }
 
     private fun load(hint: RefreshHint?) = viewModelScope.launch {
+        loadPage(hint)
+    }
+
+    private suspend fun loadPage(hint: RefreshHint?) {
         val first = hint != null
         val empty = items.value.isNullOrEmpty()
         val progress = if (first || empty) refreshState else moreState
@@ -249,7 +265,7 @@ internal class ShaftRankViewModel(application: Application, private val state: S
                 }
                 items.value = rows.mapNotNull { it.item() }
                 refreshState.value = LoadState.LOADED(!items.value.isNullOrEmpty(), hasNext = false)
-                return@launch
+                return
             }
             val start = if (first) 0 else offset
             val page = client.load(request, next)

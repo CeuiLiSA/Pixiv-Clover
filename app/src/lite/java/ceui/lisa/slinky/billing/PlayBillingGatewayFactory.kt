@@ -22,8 +22,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import timber.log.Timber
-import java.util.concurrent.ConcurrentHashMap
+import java.io.IOException
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 internal fun createPlayBillingGateway(): PlayBillingGateway = GooglePlayBillingGateway()
 
@@ -40,7 +41,12 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
     private val _statusMessage = MutableStateFlow<String?>(null)
     override val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
-    private val detailsMap = ConcurrentHashMap<CloverProduct, SelectedOffer>()
+    @Volatile
+    private var detailsMap: Map<CloverProduct, SelectedOffer> = emptyMap()
+
+    private val connectionLock = Any()
+    private var connecting = false
+    private val connectionWaiters = mutableListOf<(Boolean, String?) -> Unit>()
 
     private data class SelectedOffer(
         val details: ProductDetails,
@@ -113,7 +119,9 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
 
     override suspend fun queryPendingPurchases(): List<PendingPlayPurchase> {
         val client = billingClient ?: return emptyList()
-        if (!awaitConnected(client)) return emptyList()
+        if (!awaitConnected(client)) {
+            throw IOException("Google Play billing service unavailable")
+        }
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
             .build()
@@ -122,7 +130,7 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
                 if (!cont.isActive) return@queryPurchasesAsync
                 if (billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
                     Timber.w("queryPurchasesAsync failed: code=%d msg=%s", billingResult.responseCode, billingResult.debugMessage)
-                    cont.resume(emptyList())
+                    cont.resumeWithException(IOException("queryPurchasesAsync failed (code=${billingResult.responseCode})"))
                 } else {
                     cont.resume(purchases.mapNotNull(::toPendingPurchase))
                 }
@@ -187,7 +195,7 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
                 return@queryProductDetailsAsync
             }
             val found = mutableMapOf<CloverProduct, StoreProductOffer>()
-            detailsMap.clear()
+            val nextDetails = mutableMapOf<CloverProduct, SelectedOffer>()
             for (details in queryResult.productDetailsList) {
                 val cloverProduct = CloverProduct.fromProductId(details.productId) ?: continue
                 // PBL 8 one-time products with Purchase Options return offers in
@@ -196,7 +204,7 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
                 val offer = details.oneTimePurchaseOfferDetailsList?.firstOrNull()
                     ?: details.oneTimePurchaseOfferDetails
                     ?: continue
-                detailsMap[cloverProduct] = SelectedOffer(
+                nextDetails[cloverProduct] = SelectedOffer(
                     details = details,
                     offerToken = offer.offerToken,
                 )
@@ -209,6 +217,7 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
                     priceCurrencyCode = offer.priceCurrencyCode,
                 )
             }
+            detailsMap = nextDetails
             _offers.value = found
             if (found.isEmpty()) {
                 _connectionState.value = BillingConnectionState.UNAVAILABLE
@@ -231,13 +240,32 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
             onReady(true, null)
             return
         }
+        val shouldStart = synchronized(connectionLock) {
+            if (client.isReady) {
+                return@synchronized null
+            }
+            connectionWaiters.add(onReady)
+            if (connecting) {
+                false
+            } else {
+                connecting = true
+                true
+            }
+        }
+        if (shouldStart == null) {
+            onReady(true, null)
+            return
+        }
+        if (!shouldStart) return
+
         client.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
-                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                    onReady(true, null)
+                val connected = result.responseCode == BillingClient.BillingResponseCode.OK
+                val msg = if (connected) {
+                    null
                 } else {
                     Timber.w("BillingClient setup failed: code=%d msg=%s", result.responseCode, result.debugMessage)
-                    val msg = when (result.responseCode) {
+                    when (result.responseCode) {
                         BillingClient.BillingResponseCode.BILLING_UNAVAILABLE ->
                             "当前设备未登录或未启用 Google Play 商店服务"
                         BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
@@ -245,7 +273,15 @@ private class GooglePlayBillingGateway : PlayBillingGateway, PurchasesUpdatedLis
                             "无法连接 Google Play 服务，请检查网络后重试"
                         else -> "Google Play 结算服务初始化失败（code=${result.responseCode}）"
                     }
-                    onReady(false, msg)
+                }
+                val waiters = synchronized(connectionLock) {
+                    connecting = false
+                    val snapshot = connectionWaiters.toList()
+                    connectionWaiters.clear()
+                    snapshot
+                }
+                for (waiter in waiters) {
+                    waiter(connected, msg)
                 }
             }
 

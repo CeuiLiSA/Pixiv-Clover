@@ -2,6 +2,8 @@ package ceui.lisa.slinky.billing
 
 import ceui.lisa.slinky.BuildConfig
 import ceui.lisa.slinky.network.search.toHex
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -275,6 +277,86 @@ class BillingAndMembershipTest {
         // Switching to a different UID must never expose the previous account's MAX tier.
         uid = 20099L
         assertEquals(CloverTier.FREE, MembershipStore.currentTier())
+    }
+
+    @Test
+    fun `stale in-flight MembershipStore refresh cannot overwrite a newer verified purchase`() = runBlocking {
+        val uid = 10042L
+        val wall = 1_800_000_000_000L
+        val fetchStarted = CompletableDeferred<Unit>()
+        val releaseStaleFetch = CompletableDeferred<Unit>()
+
+        MembershipStore.currentUidProvider = { uid }
+        MembershipStore.elapsedClock = { 20_000L }
+        MembershipStore.wallClock = { wall }
+        MembershipStore.onPlanActivated = {}
+        MembershipStore.api = object : BillingApi {
+            override suspend fun fetchQuota(uid: Long): QuotaApiResponse {
+                fetchStarted.complete(Unit)
+                releaseStaleFetch.await()
+                return QuotaApiResponse(
+                    uid = uid,
+                    serverTime = wall,
+                    plan = PlanDto(key = "free", owned = "free", ownedExpiresAt = null, multiplier = 1),
+                    quotas = emptyList(),
+                )
+            }
+
+            override suspend fun verifyGooglePlayPurchase(
+                uid: Long,
+                packageName: String,
+                productId: String,
+                purchaseToken: String,
+            ): VerifyPurchaseOutcome = error("unused")
+        }
+
+        val staleRefreshJob = async { MembershipStore.refresh(force = true) }
+        fetchStarted.await()
+
+        // While stale FREE fetch is in flight, a purchase verifies and activates PRO.
+        MembershipStore.applyVerifiedPurchase(
+            uid = uid,
+            plan = PlanSnapshot("pro", wall + 86_400_000L * 30L, "pro", 5, "subscription"),
+            quotas = emptyList(),
+            serverTime = wall,
+        )
+        assertEquals(CloverTier.PRO, MembershipStore.currentTier())
+
+        // Now the stale FREE quota response arrives — it must be discarded.
+        releaseStaleFetch.complete(Unit)
+        staleRefreshJob.await()
+        assertEquals(CloverTier.PRO, MembershipStore.currentTier())
+    }
+
+    @Test
+    fun `MembershipStore refresh triggers onPlanActivated when server upgrades tier`() = runBlocking {
+        val uid = 10042L
+        val wall = 1_800_000_000_000L
+        var activatedUid = -1L
+
+        MembershipStore.currentUidProvider = { uid }
+        MembershipStore.elapsedClock = { 30_000L }
+        MembershipStore.wallClock = { wall }
+        MembershipStore.onPlanActivated = { activatedUid = it }
+        MembershipStore.api = object : BillingApi {
+            override suspend fun fetchQuota(uid: Long): QuotaApiResponse = QuotaApiResponse(
+                uid = uid,
+                serverTime = wall,
+                plan = PlanDto(key = "max", owned = "max", ownedExpiresAt = wall + 86_400_000L * 30L, multiplier = 20),
+                quotas = emptyList(),
+            )
+
+            override suspend fun verifyGooglePlayPurchase(
+                uid: Long,
+                packageName: String,
+                productId: String,
+                purchaseToken: String,
+            ): VerifyPurchaseOutcome = error("unused")
+        }
+
+        MembershipStore.refresh(force = true)
+        assertEquals(CloverTier.MAX, MembershipStore.currentTier())
+        assertEquals(uid, activatedUid)
     }
 
     private fun hmacSha256(key: String, body: String): String =

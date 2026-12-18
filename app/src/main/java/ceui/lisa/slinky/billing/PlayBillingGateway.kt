@@ -48,7 +48,7 @@ internal data class PendingPlayPurchase(
 object PlayBillingManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val verifyMutex = Mutex()
-    private val inFlightTokens = mutableSetOf<String>()
+    private val inFlightProducts = LinkedHashMap<String, CloverProduct>()
 
     private val gateway: PlayBillingGateway = createPlayBillingGateway()
 
@@ -165,15 +165,24 @@ object PlayBillingManager {
         val product = CloverProduct.fromProductId(purchase.productId) ?: return false
 
         if (purchase.isPending && !purchase.isPurchased) {
-            _events.tryEmit(PurchaseEvent.Pending(product))
+            if (emitErrors) {
+                _events.tryEmit(PurchaseEvent.Pending(product))
+            }
             return false
         }
         if (!purchase.isPurchased) return false
 
-        val acquired = verifyMutex.withLock { inFlightTokens.add(purchase.purchaseToken) }
+        val acquired = verifyMutex.withLock {
+            if (inFlightProducts.containsKey(purchase.purchaseToken)) {
+                false
+            } else {
+                inFlightProducts[purchase.purchaseToken] = product
+                _verifyingProduct.value = product
+                true
+            }
+        }
         if (!acquired) return false
 
-        _verifyingProduct.value = product
         return try {
             val event = verifyAndFulfillPurchase(
                 uid = uid,
@@ -189,10 +198,7 @@ object PlayBillingManager {
                 }
                 is PurchaseEvent.Pending,
                 is PurchaseEvent.DowngradeBlocked,
-                is PurchaseEvent.AccountMismatch -> {
-                    _events.tryEmit(event)
-                    false
-                }
+                is PurchaseEvent.AccountMismatch,
                 is PurchaseEvent.Error -> {
                     if (emitErrors) _events.tryEmit(event)
                     false
@@ -200,8 +206,10 @@ object PlayBillingManager {
                 PurchaseEvent.Canceled -> false
             }
         } finally {
-            _verifyingProduct.value = null
-            verifyMutex.withLock { inFlightTokens.remove(purchase.purchaseToken) }
+            verifyMutex.withLock {
+                inFlightProducts.remove(purchase.purchaseToken)
+                _verifyingProduct.value = inFlightProducts.values.firstOrNull()
+            }
         }
     }
 }

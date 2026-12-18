@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Process-wide membership state scoped strictly to the currently logged-in Pixiv UID.
@@ -28,6 +29,7 @@ object MembershipStore {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val refreshMutex = Mutex()
+    private val stateEpoch = AtomicLong(0L)
     private val _state = MutableStateFlow(MembershipSnapshot())
 
     val state: StateFlow<MembershipSnapshot> = _state.asStateFlow()
@@ -72,11 +74,15 @@ object MembershipStore {
         } else {
             MembershipSnapshot(uid = uid, loading = true)
         }
+        val previousTier = if (existing.uid == uid) existing.activeTier(wallClock()) else CloverTier.FREE
+        val epochBeforeFetch = stateEpoch.get()
         _state.value = loadingState
 
         return@withLock try {
             val response = api.fetchQuota(uid)
-            if (currentUidProvider() != uid) {
+            if (stateEpoch.get() != epochBeforeFetch) {
+                _state.value
+            } else if (currentUidProvider() != uid) {
                 val cleared = MembershipSnapshot(uid = currentUidProvider())
                 _state.value = cleared
                 cleared
@@ -85,7 +91,8 @@ object MembershipStore {
                 _state.value = fallback
                 fallback
             } else {
-                val offset = response.serverTime?.let { it - wallClock() } ?: 0L
+                val nowWall = wallClock()
+                val offset = response.serverTime?.let { it - nowWall } ?: 0L
                 val next = MembershipSnapshot(
                     uid = uid,
                     plan = response.plan?.toSnapshot(),
@@ -96,12 +103,18 @@ object MembershipStore {
                     lastUpdatedElapsedMs = elapsedClock(),
                 )
                 _state.value = next
+                if (next.activeTier(nowWall).level > previousTier.level) {
+                    onPlanActivated(uid)
+                }
                 next
             }
         } catch (ce: CancellationException) {
             throw ce
         } catch (err: Exception) {
             Timber.d(err, "MembershipStore.refresh failed for uid=%d", uid)
+            if (stateEpoch.get() != epochBeforeFetch) {
+                return@withLock _state.value
+            }
             val failed = if (currentUidProvider() == uid) {
                 loadingState.copy(loading = false, error = err.message ?: "刷新会员状态失败")
             } else {
@@ -119,6 +132,7 @@ object MembershipStore {
         serverTime: Long?,
     ) {
         if (uid <= 0L || currentUidProvider() != uid) return
+        stateEpoch.incrementAndGet()
         val offset = serverTime?.let { it - wallClock() } ?: _state.value.serverTimeOffsetMs
         val current = _state.value
         _state.value = MembershipSnapshot(
@@ -134,6 +148,7 @@ object MembershipStore {
     }
 
     fun resetForAccountChange() {
+        stateEpoch.incrementAndGet()
         val uid = currentUidProvider()
         _state.value = MembershipSnapshot(uid = uid)
         if (uid > 0L) {
@@ -142,6 +157,7 @@ object MembershipStore {
     }
 
     internal fun resetForTest() {
+        stateEpoch.set(0L)
         _state.value = MembershipSnapshot()
         api = BillingApiClient.instance
         currentUidProvider = { Settings.loggedInAccount.user?.id ?: -1L }

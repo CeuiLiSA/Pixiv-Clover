@@ -92,8 +92,12 @@ internal class RankClient(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    suspend fun invalidatePlanNow(uid: Long) {
+        tickets.invalidatePlan(uid)
+    }
+
     fun invalidatePlan(uid: Long) {
-        scope.launch { tickets.invalidatePlan(uid) }
+        scope.launch { invalidatePlanNow(uid) }
     }
 
     suspend fun periods(query: RankQuery): List<Period> {

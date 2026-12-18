@@ -54,14 +54,18 @@ object Settings {
     }
 
     fun updateLoggedInUser(accountResponse: AccountResponse) {
+        val previousUid = loggedInAccount.user?.id ?: -1L
+        val nextUid = accountResponse.user?.id ?: -1L
         val userGson = Util.gson.toJson(accountResponse)
         requireGlobalPref().putString(USER_TAG, userGson)
         accountResponse.user?.let {
             ObjectPool.update(it)
         }
         loggedInAccount = accountResponse
-        MembershipStore.resetForAccountChange()
-        PremiumSearch.clearRateLimit(null, invalidateConfig = true)
+        if (previousUid != nextUid) {
+            MembershipStore.resetForAccountChange()
+            PremiumSearch.clearRateLimit(null, invalidateConfig = true)
+        }
         addRecentLoggedInUser(accountResponse)
     }
 

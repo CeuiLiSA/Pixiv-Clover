@@ -151,8 +151,9 @@ class MembershipFragment : NavFragment(R.layout.fragment_membership) {
         binding.maxPriceText.text = maxPrice
 
         val isVerifying = state.verifying != null
+        val initialPlanPending = snapshot.loading && snapshot.plan == null
         val proAllowed = canPurchaseProduct(activeTier, CloverProduct.PRO)
-        val proReady = proOffer != null && proAllowed && !isVerifying
+        val proReady = proOffer != null && proAllowed && !isVerifying && !initialPlanPending
         binding.buyProButton.isEnabled = proReady
         binding.buyProButton.alpha = if (proReady) 1f else 0.45f
         binding.buyProButton.text = when {
