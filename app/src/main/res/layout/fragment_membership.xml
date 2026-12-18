@@ -200,6 +200,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/max_one_time_badge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
@@ -285,6 +286,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/pro_one_time_badge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
@@ -345,6 +347,20 @@
                         android:text="@string/membership_restore_button"
                         android:textColor="@color/colorWhite85"
                         android:textSize="14sp" />
+
+                    <!-- Afdian manual order claim action (GitHub channel only) -->
+                    <TextView
+                        android:id="@+id/claim_afdian_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_membership_btn_secondary"
+                        android:gravity="center"
+                        android:stateListAnimator="@animator/button_press_alpha"
+                        android:text="@string/membership_afdian_claim_button"
+                        android:textColor="@color/colorWhite85"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/footer_disclaimer"

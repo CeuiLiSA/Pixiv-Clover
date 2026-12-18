@@ -1,8 +1,10 @@
 package ceui.lisa.slinky.billing
 
+import android.os.Build
 import ceui.lisa.slinky.BuildConfig
 import ceui.lisa.slinky.network.Util
 import ceui.lisa.slinky.network.pixshaftSignature
+import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -12,6 +14,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.POST
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 internal data class PlanDto(
@@ -101,6 +104,23 @@ internal sealed class VerifyPurchaseOutcome {
     data class RetryableError(val httpCode: Int?, val error: String) : VerifyPurchaseOutcome()
 }
 
+internal sealed class AfdianCheckoutOutcome {
+    data class Success(val url: String) : AfdianCheckoutOutcome()
+    object Unavailable : AfdianCheckoutOutcome()
+    data class Failure(val httpCode: Int?, val error: String) : AfdianCheckoutOutcome()
+}
+
+internal sealed class AfdianClaimOutcome {
+    data class Success(val plan: PlanSnapshot?, val alreadyFulfilled: Boolean) : AfdianClaimOutcome()
+    object NotFound : AfdianClaimOutcome()
+    object NotPaid : AfdianClaimOutcome()
+    object NotAPlan : AfdianClaimOutcome()
+    object Taken : AfdianClaimOutcome()
+    object Refused : AfdianClaimOutcome()
+    object BadNumber : AfdianClaimOutcome()
+    data class Retry(val httpCode: Int?, val error: String) : AfdianClaimOutcome()
+}
+
 internal interface BillingApi {
     suspend fun fetchQuota(uid: Long): QuotaApiResponse?
     suspend fun verifyGooglePlayPurchase(
@@ -109,6 +129,18 @@ internal interface BillingApi {
         productId: String,
         purchaseToken: String,
     ): VerifyPurchaseOutcome
+
+    suspend fun requestAfdianCheckout(
+        uid: Long,
+        plan: String,
+        months: Int = 1,
+        entry: String? = null,
+    ): AfdianCheckoutOutcome = AfdianCheckoutOutcome.Unavailable
+
+    suspend fun claimAfdianOrder(
+        uid: Long,
+        outTradeNo: String,
+    ): AfdianClaimOutcome = AfdianClaimOutcome.Retry(null, "not_implemented")
 }
 
 internal class BillingApiClient(
@@ -224,6 +256,99 @@ internal class BillingApiClient(
         )
     }
 
+    override suspend fun requestAfdianCheckout(
+        uid: Long,
+        plan: String,
+        months: Int,
+        entry: String?,
+    ): AfdianCheckoutOutcome {
+        if (!configured || uid <= 0L) {
+            return AfdianCheckoutOutcome.Failure(null, "client_not_configured")
+        }
+        return try {
+            val clientMeta = AfdianCheckoutClientBody(
+                appVersion = BuildConfig.VERSION_NAME,
+                versionCode = BuildConfig.VERSION_CODE,
+                entry = entry?.takeIf { it.isNotBlank() } ?: "clover_membership",
+                device = Build.MODEL,
+                locale = Locale.getDefault().toLanguageTag(),
+                android = Build.VERSION.RELEASE,
+            )
+            val response = api.afdianCheckout(
+                AfdianCheckoutBody(uid = uid, plan = plan, months = months, client = clientMeta)
+            )
+            if (response.code() == 503) {
+                response.errorBody()?.close()
+                return AfdianCheckoutOutcome.Unavailable
+            }
+            if (!response.isSuccessful) {
+                val err = parseJsonErrorCode(response) ?: "http_${response.code()}"
+                return AfdianCheckoutOutcome.Failure(response.code(), err)
+            }
+            val url = response.body()?.url?.trim()
+            if (url.isNullOrBlank()) {
+                AfdianCheckoutOutcome.Failure(response.code(), "empty_checkout_url")
+            } else {
+                AfdianCheckoutOutcome.Success(url)
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (err: Exception) {
+            AfdianCheckoutOutcome.Failure(null, err.message ?: "network_error")
+        }
+    }
+
+    override suspend fun claimAfdianOrder(
+        uid: Long,
+        outTradeNo: String,
+    ): AfdianClaimOutcome {
+        if (!configured) {
+            return AfdianClaimOutcome.Retry(null, "client_not_configured")
+        }
+        if (uid <= 0L) return AfdianClaimOutcome.BadNumber
+        return try {
+            val response = api.afdianClaim(AfdianClaimBody(uid = uid, outTradeNo = outTradeNo))
+            if (response.isSuccessful) {
+                val body = response.body()
+                return AfdianClaimOutcome.Success(
+                    plan = body?.plan?.toSnapshot(),
+                    alreadyFulfilled = body?.alreadyFulfilled == true,
+                )
+            }
+            val err = parseJsonErrorCode(response)
+            when (response.code()) {
+                400 -> when (err) {
+                    "order_not_paid" -> AfdianClaimOutcome.NotPaid
+                    "order_not_a_plan" -> AfdianClaimOutcome.NotAPlan
+                    else -> AfdianClaimOutcome.BadNumber
+                }
+                404 -> if (err == "order_not_found") {
+                    AfdianClaimOutcome.NotFound
+                } else {
+                    AfdianClaimOutcome.Retry(404, err ?: "http_404")
+                }
+                409 -> if (err == "grant_refused") {
+                    AfdianClaimOutcome.Refused
+                } else {
+                    AfdianClaimOutcome.Taken
+                }
+                else -> AfdianClaimOutcome.Retry(response.code(), err ?: "http_${response.code()}")
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (err: Exception) {
+            AfdianClaimOutcome.Retry(null, err.message ?: "network_error")
+        }
+    }
+
+    private fun parseJsonErrorCode(response: Response<*>): String? = runCatching {
+        response.errorBody()?.use { err ->
+            val raw = err.string()
+            if (raw.isBlank()) return@use null
+            JsonParser.parseString(raw).asJsonObject.get("error")?.takeIf { it.isJsonPrimitive }?.asString
+        }
+    }.getOrNull()
+
     private interface PixshaftBillingRetrofitApi {
         @POST("/v1/account/nana7mi/quota")
         suspend fun quota(@Body body: QuotaBody): Response<QuotaApiResponse>
@@ -232,6 +357,16 @@ internal class BillingApiClient(
         suspend fun verifyGooglePlay(
             @Body body: VerifyGooglePlayBody,
         ): Response<VerifyPurchaseResponseBody>
+
+        @POST("/v1/account/afdian/checkout")
+        suspend fun afdianCheckout(
+            @Body body: AfdianCheckoutBody,
+        ): Response<AfdianCheckoutResponseBody>
+
+        @POST("/v1/account/afdian/claim")
+        suspend fun afdianClaim(
+            @Body body: AfdianClaimBody,
+        ): Response<AfdianClaimResponseBody>
     }
 
     private data class QuotaBody(val uid: Long)
@@ -241,6 +376,41 @@ internal class BillingApiClient(
         val packageName: String,
         val productId: String,
         val purchaseToken: String,
+    )
+
+    private data class AfdianCheckoutClientBody(
+        val appVersion: String?,
+        val versionCode: Int?,
+        val entry: String?,
+        val device: String?,
+        val locale: String?,
+        val android: String?,
+    )
+
+    private data class AfdianCheckoutBody(
+        val uid: Long,
+        val plan: String,
+        val months: Int,
+        val client: AfdianCheckoutClientBody?,
+    )
+
+    private data class AfdianCheckoutResponseBody(
+        val url: String? = null,
+        val plan: String? = null,
+        val months: Int? = null,
+        val uid: Long? = null,
+    )
+
+    private data class AfdianClaimBody(
+        val uid: Long,
+        val outTradeNo: String,
+    )
+
+    private data class AfdianClaimResponseBody(
+        val ok: Boolean? = null,
+        val error: String? = null,
+        val plan: PlanDto? = null,
+        val alreadyFulfilled: Boolean? = null,
     )
 
     companion object {

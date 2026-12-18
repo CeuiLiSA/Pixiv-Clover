@@ -39,7 +39,7 @@ internal fun NavFragment.attachSearchQuotaBanner(binding: FragmentSlinkyListBind
             setMargins(marginH, marginV, marginH, marginV)
         }
         setOnClick {
-            pushFragment(R.id.membershipFragment)
+            pushFragment(R.id.membershipFragment, MembershipFragment.args("search_quota"))
         }
     }
     val insertIndex = if (root.childCount > 1) 1 else 0

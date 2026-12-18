@@ -17,7 +17,6 @@ import ceui.lisa.slinky.R
 import ceui.lisa.slinky.billing.CloverTier
 import ceui.lisa.slinky.billing.MembershipSnapshot
 import ceui.lisa.slinky.billing.MembershipStore
-import ceui.lisa.slinky.billing.PlayBillingManager
 import ceui.lisa.slinky.core.CustomRepository
 import ceui.lisa.slinky.core.LoadState
 import ceui.lisa.slinky.core.PreferencePool
@@ -95,11 +94,7 @@ class CurrentUserRepository(
 
             val tagItems = mutableListOf<SlinkyItem>()
             tagItems.add(BigUserSnapHolder(liveUser))
-            val freeLabel = if (PlayBillingManager.isBillingSupported) {
-                getString(R.string.membership_status_free_short)
-            } else {
-                getString(R.string.membership_status_free_github)
-            }
+            val freeLabel = getString(R.string.membership_status_free_short)
             tagItems.add(
                 TabHolder(
                     getString(R.string.membership_title),
@@ -109,7 +104,7 @@ class CurrentUserRepository(
                         }
                     }
                 ) {
-                    pushFragment(R.id.membershipFragment)
+                    pushFragment(R.id.membershipFragment, MembershipFragment.args("profile"))
                 })
             tagItems.add(TabHolder(getString(R.string.my_bookmark_illust)) {
                 pushFragment(

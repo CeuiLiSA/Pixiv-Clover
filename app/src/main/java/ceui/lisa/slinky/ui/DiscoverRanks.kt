@@ -1,15 +1,17 @@
 package ceui.lisa.slinky.ui
 
 import android.view.LayoutInflater
-import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
 import androidx.fragment.app.findFragment
+import androidx.lifecycle.Observer
 import ceui.lisa.annotations.ItemHolder
 import ceui.lisa.slinky.R
 import ceui.lisa.slinky.databinding.ItemDiscoverRanksBinding
 import ceui.lisa.slinky.databinding.ItemRankCategoryBinding
 import ceui.lisa.slinky.databinding.ItemRankLinkBinding
 import ceui.lisa.slinky.databinding.ItemRankShortcutBinding
+import ceui.lisa.slinky.network.rank.DiscoverRankCoverStore
+import ceui.lisa.slinky.network.rank.DiscoverRankCoversSnapshot
 import ceui.lisa.slinky.network.rank.ShaftRank
 import ceui.lisa.slinky.network.rank.ShaftRank.*
 import ceui.lisa.slinky.utils.toGlideUrl
@@ -19,7 +21,7 @@ import com.google.android.material.tabs.TabLayout
 class DiscoverRanksHolder : SlinkyItem() {
     var selectedCategory = 0
 
-    internal class Entry(val rank: ShaftRank, @DrawableRes val cover: Int, val summary: String)
+    internal class Entry(val rank: ShaftRank, val summary: String)
 
     companion object {
         internal val shortcuts = linkedMapOf(
@@ -30,28 +32,28 @@ class DiscoverRanksHolder : SlinkyItem() {
         )
         internal val groups = linkedMapOf(
             "精选" to listOf(
-                Entry(CONVERSION, R.drawable.rank_cover_conversion, "高收藏率作品与冷门佳作"),
-                Entry(SINGLE, R.drawable.rank_cover_single, "用一张画讲完一个故事"),
-                Entry(GALLERY, R.drawable.rank_cover_gallery, "从多图插画到独立短漫"),
+                Entry(CONVERSION, "高收藏率作品与冷门佳作"),
+                Entry(SINGLE, "用一张画讲完一个故事"),
+                Entry(GALLERY, "从多图插画到独立短漫"),
             ),
             "作品" to listOf(
-                Entry(WALLPAPER, R.drawable.rank_cover_wallpaper, "为手机和桌面挑一张新壁纸"),
-                Entry(UGOIRA, R.drawable.rank_cover_ugoira, "人气动图与循环动画"),
-                Entry(AI, R.drawable.rank_cover_ai, "AI 创作的插画与漫画"),
-                Entry(LENGTH, R.drawable.rank_cover_length, "按篇幅挑选长篇、中篇和短篇小说"),
-                Entry(SERIES, R.drawable.rank_cover_series, "成系列的漫画与小说"),
+                Entry(WALLPAPER, "为手机和桌面挑一张新壁纸"),
+                Entry(UGOIRA, "人气动图与循环动画"),
+                Entry(AI, "AI 创作的插画与漫画"),
+                Entry(LENGTH, "按篇幅挑选长篇、中篇和短篇小说"),
+                Entry(SERIES, "成系列的漫画与小说"),
             ),
             "画师" to listOf(
-                Entry(AVERAGE, R.drawable.rank_cover_average, "按每部作品的平均收藏数排名"),
-                Entry(CONSISTENT, R.drawable.rank_cover_consistent, "多部作品都广受欢迎的画师"),
+                Entry(AVERAGE, "按每部作品的平均收藏数排名"),
+                Entry(CONSISTENT, "多部作品都广受欢迎的画师"),
             ),
             "标签" to listOf(
-                Entry(TAG, R.drawable.rank_cover_tag, "按作品数量发现热门题材"),
-                Entry(PRIME, R.drawable.rank_cover_prime, "从精选标签探索相关插画"),
+                Entry(TAG, "按作品数量发现热门题材"),
+                Entry(PRIME, "从精选标签探索相关插画"),
             ),
             "时间" to listOf(
-                Entry(YEAR, R.drawable.rank_cover_year, "按年份回顾高收藏作品"),
-                Entry(MONTH, R.drawable.rank_cover_month, "看看每个月脱颖而出的新作"),
+                Entry(YEAR, "按年份回顾高收藏作品"),
+                Entry(MONTH, "看看每个月脱颖而出的新作"),
             ),
         )
     }
@@ -62,6 +64,24 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
     SlinkyViewHolder<ItemDiscoverRanksBinding, DiscoverRanksHolder>(binding) {
 
     private val inflater = LayoutInflater.from(context)
+    private var currentHeroUrl: String? = null
+    private var currentCovers: Map<ShaftRank, String> = emptyMap()
+    private var currentCategoryPosition: Int = 0
+    private val renderedRows = mutableListOf<Pair<ShaftRank, ItemRankCategoryBinding>>()
+
+    private val coversObserver = Observer<DiscoverRankCoversSnapshot> { snapshot ->
+        val (heroUrl, covers) = DiscoverRankCoverStore.resolveForDisplay(snapshot)
+        if (heroUrl != currentHeroUrl) {
+            currentHeroUrl = heroUrl
+            bindHeroCover(heroUrl)
+        }
+        if (covers != currentCovers) {
+            currentCovers = covers
+            renderedRows.forEach { (rank, rowBinding) ->
+                bindEntryCover(rowBinding, covers[rank])
+            }
+        }
+    }
 
     init {
         binding.hero.clipToOutline = true
@@ -80,14 +100,23 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
     }
 
     override fun onBindViewHolder(item: DiscoverRanksHolder) {
+        val (heroUrl, covers) = DiscoverRankCoverStore.resolveForDisplay()
+        currentHeroUrl = heroUrl
+        currentCovers = covers
+        bindHeroCover(heroUrl)
+        DiscoverRankCoverStore.stateLiveData.observe(lifecycleOwner, coversObserver)
+        DiscoverRankCoverStore.refreshAsync()
+
         binding.categories.apply {
             clearOnTabSelectedListeners()
             val position = item.selectedCategory.coerceIn(0, tabCount - 1)
+            currentCategoryPosition = position
             getTabAt(position)?.select()
             showCategory(position)
             addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(tab: TabLayout.Tab) {
                     item.selectedCategory = tab.position
+                    currentCategoryPosition = tab.position
                     showCategory(tab.position)
                 }
                 override fun onTabUnselected(tab: TabLayout.Tab) = Unit
@@ -97,6 +126,8 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
     }
 
     private fun showCategory(position: Int) {
+        renderedRows.forEach { (_, rowBinding) -> Glide.with(rowBinding.cover).clear(rowBinding.cover) }
+        renderedRows.clear()
         binding.entries.removeAllViews()
         DiscoverRanksHolder.groups.values.elementAt(position).forEach { entry ->
             val row = ItemRankCategoryBinding.inflate(inflater, binding.entries, false)
@@ -104,9 +135,34 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
             row.summary.text = entry.summary
             row.root.clipToOutline = true
             row.cover.clipToOutline = true
-            row.cover.setImageResource(entry.cover)
+            bindEntryCover(row, currentCovers[entry.rank])
             row.root.setOnClick { openRank(entry.rank) }
             binding.entries.addView(row.root)
+            renderedRows.add(entry.rank to row)
+        }
+    }
+
+    private fun bindHeroCover(url: String?) {
+        if (!url.isNullOrBlank()) {
+            Glide.with(binding.heroCover)
+                .load(url.toGlideUrl())
+                .into(binding.heroCover)
+        } else {
+            Glide.with(binding.heroCover).clear(binding.heroCover)
+            binding.heroCover.setImageDrawable(null)
+        }
+    }
+
+    private fun bindEntryCover(row: ItemRankCategoryBinding, url: String?) {
+        if (!url.isNullOrBlank()) {
+            Glide.with(row.cover)
+                .load(url.toGlideUrl())
+                .placeholder(R.drawable.rank_cover_mask)
+                .error(R.drawable.rank_cover_mask)
+                .into(row.cover)
+        } else {
+            Glide.with(row.cover).clear(row.cover)
+            row.cover.setImageDrawable(null)
         }
     }
 

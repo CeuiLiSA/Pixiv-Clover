@@ -105,6 +105,12 @@ class ShaftRankFragment : SlinkyListFragment(), UserAction, TagAction {
                     }.show()
             }
         }
+        fun openMembership() {
+            pushFragment(
+                R.id.membershipFragment,
+                MembershipFragment.args("rank_gate:${model.rank.endpoint}"),
+            )
+        }
         fun updateNoticeView() {
             val text = model.notice.value.orEmpty()
             val locked = model.previewLocked.value == true
@@ -113,7 +119,7 @@ class ShaftRankFragment : SlinkyListFragment(), UserAction, TagAction {
             if (locked && text.isNotEmpty()) {
                 controls.notice.setBackgroundResource(R.drawable.bg_membership_banner)
                 controls.notice.setTextColor(0xFFFFE4A8.toInt())
-                controls.notice.setOnClick { pushFragment(R.id.membershipFragment) }
+                controls.notice.setOnClick { openMembership() }
             } else {
                 controls.notice.background = null
                 controls.notice.setTextColor(requireContext().getColor(R.color.colorWhite80))
@@ -141,12 +147,24 @@ class ShaftRankFragment : SlinkyListFragment(), UserAction, TagAction {
         binding.itemLoading.setUpRefreshState(
             this, binding.refreshLayout, model.refreshState,
             { model.refresh(RefreshHint.pullToRefresh()) }, model.moreState, model::more,
-            model::retryOrContinue,
+            {
+                if (model.previewLocked.value == true && model.items.value.isNullOrEmpty()) {
+                    openMembership()
+                } else {
+                    model.retryOrContinue()
+                }
+            },
         )
         model.refreshState.observe(viewLifecycleOwner) { state ->
             if (state is LoadState.LOADED && !state.hasContent && state.hasNext) {
                 binding.itemLoading.emptyTitle.text = "本页没有符合显示条件的内容"
                 binding.itemLoading.emptyActionButton.text = "查看下一页"
+            } else if (state is LoadState.ERROR && model.previewLocked.value == true) {
+                binding.itemLoading.emptyTitle.text = getString(
+                    R.string.membership_rank_preview_cta,
+                    model.rank.tier.name,
+                )
+                binding.itemLoading.emptyActionButton.text = getString(R.string.membership_rank_unlock_button)
             }
         }
         model.moreState.observe(viewLifecycleOwner) { state ->
@@ -290,7 +308,6 @@ internal class ShaftRankViewModel(application: Application, private val state: S
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            progress.value = LoadState.ERROR(e)
             val isPlanError = e.message?.contains("查看完整榜单的权限") == true
             if (isPlanError) {
                 previewLocked.value = true
@@ -301,6 +318,7 @@ internal class ShaftRankViewModel(application: Application, private val state: S
             } else if (!first && !empty) {
                 notice.value = e.message.orEmpty()
             }
+            progress.value = LoadState.ERROR(e)
             if (!first && empty) moreState.value = LoadState.LOADED(false, next != null)
         }
     }

@@ -35,18 +35,21 @@ enum class CloverProduct(
     val productId: String,
     val tier: CloverTier,
     val fallbackPrice: String,
+    val afdianPriceYuan: String,
     val months: Int,
 ) {
     PRO(
         productId = "clover_pro_monthly",
         tier = CloverTier.PRO,
         fallbackPrice = "$1.99",
+        afdianPriceYuan = "¥9.9",
         months = 1,
     ),
     MAX(
         productId = "clover_max_monthly",
         tier = CloverTier.MAX,
         fallbackPrice = "$3.89",
+        afdianPriceYuan = "¥19.9",
         months = 1,
     ),
     ;

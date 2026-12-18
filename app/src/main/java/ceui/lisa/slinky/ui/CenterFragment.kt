@@ -12,6 +12,7 @@ import ceui.lisa.annotations.ItemHolder
 import ceui.lisa.slinky.R
 import ceui.lisa.slinky.core.CustomRepository
 import ceui.lisa.slinky.core.LoadState
+import ceui.lisa.slinky.core.RefreshHint
 import ceui.lisa.slinky.core.SlinkyListFragment
 import ceui.lisa.slinky.core.listViewModel
 import ceui.lisa.slinky.core.setUpSlinkyList
@@ -21,6 +22,7 @@ import ceui.lisa.slinky.databinding.ItemCategoryLayoutBinding
 import ceui.lisa.slinky.dipToPx
 import ceui.lisa.slinky.models.TrendingTag
 import ceui.lisa.slinky.models.User
+import ceui.lisa.slinky.network.rank.DiscoverRankCoverStore
 import ceui.lisa.slinky.utils.visibleOrGone
 import com.bumptech.glide.Glide
 
@@ -47,8 +49,10 @@ class CenterPageRepository : CustomRepository<CenterFragment>() {
         items.add(RecommendUserHolder(recommendUsers))
         items.add(PixivisionHolder(fragment, pixivisions))
         items.add(ButtonHolder())
+        val isPullToRefresh = (refreshState.value as? LoadState.LOADING)?.refreshHint == RefreshHint.pullToRefresh()
         holderList.value = items
         refreshState.value = LoadState.LOADED(hasContent = true, hasNext = false)
+        DiscoverRankCoverStore.refreshAsync(force = isPullToRefresh)
         recommendUsers.refresh()
         pixivisions.refresh()
     }

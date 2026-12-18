@@ -22,7 +22,6 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import ceui.lisa.slinky.R
 import ceui.lisa.slinky.billing.MembershipStore
-import ceui.lisa.slinky.billing.PlayBillingManager
 import ceui.lisa.slinky.databinding.FragmentTabWithBottomBarBinding
 import ceui.lisa.slinky.requireLoggedInAccount
 import ceui.lisa.slinky.styles.BottomItem
@@ -107,13 +106,9 @@ class HomeFragment : NavFragment(R.layout.fragment_tab_with_bottom_bar) {
                 SearchFragmentArgs(ViewPagerContentType.TYPE_SEARCH_KEY_WORD).toBundle()
             )
         }
-        val freeBadgeLabel = if (PlayBillingManager.isBillingSupported) {
-            getString(R.string.membership_badge_upgrade)
-        } else {
-            getString(R.string.membership_badge_member)
-        }
+        val freeBadgeLabel = getString(R.string.membership_badge_upgrade)
         binding.membershipBadge.setOnClick {
-            pushFragment(R.id.membershipFragment)
+            pushFragment(R.id.membershipFragment, MembershipFragment.args("home_badge"))
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

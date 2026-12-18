@@ -359,6 +359,61 @@ class BillingAndMembershipTest {
         assertEquals(uid, activatedUid)
     }
 
+    @Test
+    fun `BillingApiClient signs Afdian checkout and claim requests and classifies responses`() = runBlocking {
+        MockWebServer().use { server ->
+            val key = "clover-afdian-hmac"
+            val client = BillingApiClient(server.url("/").toString(), key)
+
+            // 1. Checkout 200 -> signed URL
+            server.enqueue(
+                MockResponse().setBody(
+                    """{"url":"https://ifdian.net/order/create?plan_id=pro&custom_order_id=signed_tok","plan":"pro","months":1,"uid":10042}"""
+                )
+            )
+            val checkoutOk = client.requestAfdianCheckout(10042L, "pro", 1, "rank_gate:year") as AfdianCheckoutOutcome.Success
+            assertTrue(checkoutOk.url.startsWith("https://ifdian.net/order/create"))
+            val checkoutReq = server.takeRequest()
+            assertEquals("/v1/account/afdian/checkout", checkoutReq.path)
+            assertEquals("clover", checkoutReq.getHeader("X-Shaft-Flavor"))
+            val checkoutBody = checkoutReq.body.readUtf8()
+            assertEquals(hmacSha256(key, checkoutBody), checkoutReq.getHeader("X-Shaft-Sign"))
+            assertTrue(checkoutBody.contains("\"entry\":\"rank_gate:year\""))
+
+            // 2. Checkout 503 -> Unavailable
+            server.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":"plan_not_for_sale"}"""))
+            assertTrue(client.requestAfdianCheckout(10042L, "max", 1, "settings") is AfdianCheckoutOutcome.Unavailable)
+            server.takeRequest()
+
+            // 3. Claim 200 -> Success with plan
+            server.enqueue(
+                MockResponse().setBody(
+                    """{"ok":true,"alreadyFulfilled":false,"plan":{"key":"max","owned":"max","ownedExpiresAt":1802678400000,"multiplier":20,"source":"subscription"}}"""
+                )
+            )
+            val claimOk = client.claimAfdianOrder(10042L, "202612180000000000000000001") as AfdianClaimOutcome.Success
+            assertEquals("max", claimOk.plan?.ownedKey)
+            val claimReq = server.takeRequest()
+            assertEquals("/v1/account/afdian/claim", claimReq.path)
+            val claimBody = claimReq.body.readUtf8()
+            assertEquals(hmacSha256(key, claimBody), claimReq.getHeader("X-Shaft-Sign"))
+
+            // 4. Claim error mapping: 400 / 404 / 409 / 503
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"order_not_paid"}"""))
+            assertTrue(client.claimAfdianOrder(10042L, "1234567890") is AfdianClaimOutcome.NotPaid)
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"order_not_a_plan"}"""))
+            assertTrue(client.claimAfdianOrder(10042L, "1234567890") is AfdianClaimOutcome.NotAPlan)
+            server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":"order_not_found"}"""))
+            assertTrue(client.claimAfdianOrder(10042L, "1234567890") is AfdianClaimOutcome.NotFound)
+            server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"already_claimed"}"""))
+            assertTrue(client.claimAfdianOrder(10042L, "1234567890") is AfdianClaimOutcome.Taken)
+            server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"grant_refused"}"""))
+            assertTrue(client.claimAfdianOrder(10042L, "1234567890") is AfdianClaimOutcome.Refused)
+            server.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":"afdian_unavailable"}"""))
+            assertTrue(client.claimAfdianOrder(10042L, "1234567890") is AfdianClaimOutcome.Retry)
+        }
+    }
+
     private fun hmacSha256(key: String, body: String): String =
         Mac.getInstance("HmacSHA256").apply {
             init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA256"))
