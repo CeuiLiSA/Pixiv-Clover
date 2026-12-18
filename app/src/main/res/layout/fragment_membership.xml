@@ -5,259 +5,229 @@
 
     <data />
 
-    <LinearLayout
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/membership_coordinator"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:background="#FF09090B">
 
-        <FrameLayout
-            android:id="@+id/toolbar_container"
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/app_bar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:background="@color/transparent"
+            app:elevation="0dp"
+            app:liftOnScroll="false">
 
-        <ceui.lisa.slinky.ui.InsetLayout
+            <com.google.android.material.appbar.CollapsingToolbarLayout
+                android:id="@+id/collapsing_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:contentScrim="@android:color/transparent"
+                app:layout_scrollFlags="scroll|exitUntilCollapsed"
+                app:titleEnabled="false">
+
+                <!-- Subtle Atmospheric Top Wash -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_membership_ambient_pro"
+                    app:layout_collapseMode="parallax"
+                    app:layout_collapseParallaxMultiplier="0.35" />
+
+                <!-- Flat User Status + Side-by-Side 2-Col Quota Strip (No Outer Card) -->
+                <LinearLayout
+                    android:id="@+id/account_status_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="20dp"
+                    android:paddingTop="94dp"
+                    android:paddingBottom="16dp"
+                    app:layout_collapseMode="parallax"
+                    app:layout_collapseParallaxMultiplier="0.55">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <de.hdodenhof.circleimageview.CircleImageView
+                            android:id="@+id/account_avatar"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="12dp"
+                            android:src="@drawable/mask_src_circle"
+                            app:civ_border_color="#26FFFFFF"
+                            app:civ_border_width="1dp" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/account_name"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="@color/white"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold"
+                                tools:text="tomori" />
+
+                            <TextView
+                                android:id="@+id/membership_expiry_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/membership_status_free_compact"
+                                android:textColor="#7AFFFFFF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/account_uid"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:fontFamily="@font/montserrat_medium"
+                            android:textColor="#4DFFFFFF"
+                            android:textSize="11sp"
+                            tools:text="UID 125934392" />
+                    </LinearLayout>
+
+                    <!-- Side-by-Side 2-Column Compact Quota Mini-Tiles -->
+                    <LinearLayout
+                        android:id="@+id/quota_tiles_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+                </LinearLayout>
+
+                <!-- Pinned Toolbar (NavFragment inflates common_toolbar here) -->
+                <FrameLayout
+                    android:id="@+id/toolbar_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:layout_collapseMode="pin" />
+            </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+            <!-- Slim Pinned Anchor Tab Bar (Quick-jumps smoothly within the single vertical page) -->
+            <LinearLayout
+                android:id="@+id/pinned_tabs_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#FA09090B"
+                android:orientation="vertical">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#12FFFFFF" />
+
+                <com.google.android.material.tabs.TabLayout
+                    android:id="@+id/plan_tabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:background="@color/transparent"
+                    android:paddingHorizontal="12dp"
+                    app:tabGravity="fill"
+                    app:tabIndicator="@drawable/rank_indicator"
+                    app:tabIndicatorColor="@color/white"
+                    app:tabIndicatorFullWidth="false"
+                    app:tabIndicatorHeight="2.5dp"
+                    app:tabMode="fixed"
+                    app:tabRippleColor="@color/colorWhite10"
+                    app:tabSelectedTextColor="@color/white"
+                    app:tabTextAppearance="@style/RankCategory"
+                    app:tabTextColor="#6EFFFFFF" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#12FFFFFF" />
+            </LinearLayout>
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipe_refresh"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
             <androidx.core.widget.NestedScrollView
+                android:id="@+id/content_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:fillViewport="true"
-                app:layout_inset_adjust_margin="bottom">
+                android:scrollbars="none">
 
                 <LinearLayout
+                    android:id="@+id/scroll_content"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="32dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="40dp">
 
-                    <!-- Current account & membership status card -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_membership_card_glass"
-                        android:orientation="vertical"
-                        android:padding="18dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/account_name"
-                                    style="@style/textNippon"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:textColor="@color/white"
-                                    android:textSize="18sp"
-                                    android:textStyle="bold"
-                                    tools:text="CeuiLiSA" />
-
-                                <TextView
-                                    android:id="@+id/account_uid"
-                                    style="@style/textMontserratMedium"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:textColor="@color/colorWhite60"
-                                    android:textSize="12sp"
-                                    tools:text="UID 12345678" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/current_tier_pill"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_membership_pill_free"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="5dp"
-                                android:textColor="@color/white"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                tools:text="FREE" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/membership_expiry_text"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="@string/membership_status_free"
-                            android:textColor="@color/colorWhite80"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/quota_summary_text"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:lineSpacingExtra="3dp"
-                            android:textColor="@color/colorWhite60"
-                            android:textSize="12sp"
-                            android:visibility="gone"
-                            tools:text="5 小时热度配额：0 / 10   ·   每周配额：0 / 35"
-                            tools:visibility="visible" />
-                    </LinearLayout>
-
-                    <!-- Status / channel notice banner -->
+                    <!-- Compact Transient Notice Pill (Only shown during verify/error/waiting) -->
                     <LinearLayout
                         android:id="@+id/billing_notice_box"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="14dp"
                         android:background="@drawable/bg_membership_banner"
-                        android:orientation="vertical"
-                        android:padding="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp"
                         android:visibility="gone"
-                        tools:visibility="visible">
+                        tools:visibility="gone">
 
                         <TextView
                             android:id="@+id/billing_notice_text"
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:lineSpacingExtra="2dp"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            tools:text="正在连接 Google Play 结算服务…" />
+                            android:layout_weight="1"
+                            android:textColor="#FFFFE5A8"
+                            android:textSize="12sp"
+                            tools:text="正在连接 Google Play…" />
 
                         <TextView
                             android:id="@+id/retry_catalog_btn"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginStart="10dp"
                             android:background="@drawable/bg_membership_btn_secondary"
                             android:paddingHorizontal="12dp"
-                            android:paddingVertical="6dp"
+                            android:paddingVertical="5dp"
                             android:text="@string/membership_retry_catalog"
                             android:textColor="@color/white"
-                            android:textSize="12sp"
+                            android:textSize="11.5sp"
                             android:visibility="gone" />
                     </LinearLayout>
 
-                    <!-- MAX Plan Card (Featured) -->
-                    <LinearLayout
-                        android:id="@+id/max_plan_card"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:background="@drawable/bg_membership_card_max"
-                        android:orientation="vertical"
-                        android:padding="18dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                style="@style/textNippon"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/membership_max_name"
-                                android:textColor="#FFFFC85C"
-                                android:textSize="18sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:background="@drawable/bg_membership_pill_max"
-                                android:paddingHorizontal="8dp"
-                                android:paddingVertical="2dp"
-                                android:text="@string/membership_max_recommended"
-                                android:textColor="#FFFFC85C"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-
-                            <View
-                                android:layout_width="0dp"
-                                android:layout_height="0dp"
-                                android:layout_weight="1" />
-
-                            <TextView
-                                android:id="@+id/max_price_text"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="$3.89"
-                                android:textColor="@color/white"
-                                android:textSize="22sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/max_one_time_badge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/membership_one_time_badge"
-                            android:textColor="#CCFFC85C"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:lineSpacingExtra="5dp"
-                            android:text="@string/membership_max_benefit_1"
-                            android:textColor="@color/colorWhite85"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:lineSpacingExtra="5dp"
-                            android:text="@string/membership_max_benefit_2"
-                            android:textColor="@color/colorWhite85"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:lineSpacingExtra="5dp"
-                            android:text="@string/membership_max_benefit_3"
-                            android:textColor="@color/colorWhite85"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/buy_max_button"
-                            android:layout_width="match_parent"
-                            android:layout_height="46dp"
-                            android:layout_marginTop="16dp"
-                            android:background="@drawable/bg_membership_btn_max"
-                            android:gravity="center"
-                            android:stateListAnimator="@animator/button_press_alpha"
-                            android:textColor="@color/white"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            tools:text="购买 MAX（$3.89 / 月）" />
-                    </LinearLayout>
-
-                    <!-- PRO Plan Card -->
+                    <!-- 1. PRO Plan Block (First) -->
                     <LinearLayout
                         android:id="@+id/pro_plan_card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_membership_card_pro"
+                        android:background="@drawable/bg_membership_surface_pro"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:paddingHorizontal="20dp"
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -266,113 +236,279 @@
                             android:orientation="horizontal">
 
                             <TextView
-                                style="@style/textNippon"
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/membership_pro_name"
-                                android:textColor="#FF5BB0FF"
-                                android:textSize="18sp"
-                                android:textStyle="bold" />
+                                android:fontFamily="@font/montserrat_bold"
+                                android:letterSpacing="0.12"
+                                android:text="@string/membership_pro_eyebrow"
+                                android:textColor="#99FFFFFF"
+                                android:textSize="11.5sp" />
+
+                            <TextView
+                                android:id="@+id/pro_badge_pill"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/bg_membership_tag_blue"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="2dp"
+                                android:text="@string/membership_plan_current_badge"
+                                android:textColor="#FF7AC1FF"
+                                android:textSize="10sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="1dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/montserrat_bold"
+                                android:text="5×"
+                                android:textColor="#80FFFFFF"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:baselineAligned="true"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
 
                             <TextView
                                 android:id="@+id/pro_price_text"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:fontFamily="@font/montserrat_semi_bold"
+                                android:includeFontPadding="false"
+                                android:letterSpacing="-0.02"
                                 android:text="$1.99"
                                 android:textColor="@color/white"
-                                android:textSize="22sp"
-                                android:textStyle="bold" />
+                                android:textSize="34sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginBottom="4dp"
+                                android:text="@string/membership_price_period"
+                                android:textColor="#66FFFFFF"
+                                android:textSize="13sp" />
                         </LinearLayout>
 
                         <TextView
-                            android:id="@+id/pro_one_time_badge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/membership_one_time_badge"
-                            android:textColor="#CC5BB0FF"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:lineSpacingExtra="5dp"
-                            android:text="@string/membership_pro_benefit_1"
-                            android:textColor="@color/colorWhite85"
-                            android:textSize="13sp" />
-
-                        <TextView
+                            android:id="@+id/pro_subtitle_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:lineSpacingExtra="5dp"
-                            android:text="@string/membership_pro_benefit_2"
-                            android:textColor="@color/colorWhite85"
+                            android:text="@string/membership_pro_tagline"
+                            android:textColor="#8CFFFFFF"
                             android:textSize="13sp" />
 
-                        <TextView
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="16dp"
+                            android:layout_marginBottom="6dp"
+                            android:background="#12FFFFFF" />
+
+                        <LinearLayout
+                            android:id="@+id/pro_features_container"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:lineSpacingExtra="5dp"
-                            android:text="@string/membership_pro_benefit_3"
-                            android:textColor="@color/colorWhite85"
-                            android:textSize="13sp" />
+                            android:orientation="vertical" />
 
                         <TextView
                             android:id="@+id/buy_pro_button"
                             android:layout_width="match_parent"
-                            android:layout_height="46dp"
-                            android:layout_marginTop="16dp"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="14dp"
                             android:background="@drawable/bg_membership_btn_pro"
                             android:gravity="center"
                             android:stateListAnimator="@animator/button_press_alpha"
-                            android:textColor="@color/white"
+                            android:textColor="#FF09090B"
                             android:textSize="15sp"
                             android:textStyle="bold"
-                            tools:text="购买 PRO（$1.99 / 月）" />
+                            tools:text="开通 PRO · US$1.99" />
                     </LinearLayout>
 
-                    <!-- Restore / refresh action -->
-                    <TextView
-                        android:id="@+id/restore_button"
+                    <!-- 2. MAX Plan Block (Second, Flagship Tier) -->
+                    <LinearLayout
+                        android:id="@+id/max_plan_card"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:background="@drawable/bg_membership_btn_secondary"
-                        android:gravity="center"
-                        android:stateListAnimator="@animator/button_press_alpha"
-                        android:text="@string/membership_restore_button"
-                        android:textColor="@color/colorWhite85"
-                        android:textSize="14sp" />
+                        android:background="@drawable/bg_membership_surface_max"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="20dp"
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp">
 
-                    <!-- Afdian manual order claim action (GitHub channel only) -->
-                    <TextView
-                        android:id="@+id/claim_afdian_button"
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/montserrat_bold"
+                                android:letterSpacing="0.12"
+                                android:text="@string/membership_max_eyebrow"
+                                android:textColor="#FFF5CE75"
+                                android:textSize="11.5sp" />
+
+                            <TextView
+                                android:id="@+id/max_badge_pill"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/bg_membership_tag_gold"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="2dp"
+                                android:text="@string/membership_max_recommended"
+                                android:textColor="#FFF5CE75"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="1dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/montserrat_bold"
+                                android:text="20×"
+                                android:textColor="#FFF5CE75"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:baselineAligned="true"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/max_price_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/montserrat_semi_bold"
+                                android:includeFontPadding="false"
+                                android:letterSpacing="-0.02"
+                                android:text="$3.89"
+                                android:textColor="#FFFFFDF7"
+                                android:textSize="34sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:layout_marginBottom="4dp"
+                                android:text="@string/membership_price_period"
+                                android:textColor="#66FFFFFF"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/max_subtitle_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/membership_max_tagline"
+                            android:textColor="#8CFFFFFF"
+                            android:textSize="13sp" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="16dp"
+                            android:layout_marginBottom="6dp"
+                            android:background="#1FF5CE75" />
+
+                        <LinearLayout
+                            android:id="@+id/max_features_container"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/buy_max_button"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_membership_btn_max"
+                            android:gravity="center"
+                            android:stateListAnimator="@animator/button_press_alpha"
+                            android:textColor="#FF140F05"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="开通 MAX · US$3.89" />
+                    </LinearLayout>
+
+                    <!-- Restrained Inline Footer Links -->
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_membership_btn_secondary"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
                         android:gravity="center"
-                        android:stateListAnimator="@animator/button_press_alpha"
-                        android:text="@string/membership_afdian_claim_button"
-                        android:textColor="@color/colorWhite85"
-                        android:textSize="14sp"
-                        android:visibility="gone" />
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/restore_button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="8dp"
+                            android:text="@string/membership_restore_link"
+                            android:textColor="#73FFFFFF"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/footer_link_divider"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="·"
+                            android:textColor="#40FFFFFF"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/claim_afdian_button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="8dp"
+                            android:text="@string/membership_afdian_claim_link"
+                            android:textColor="#9988C9FF"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/footer_disclaimer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:lineSpacingExtra="3dp"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
                         android:text="@string/membership_footer_disclaimer"
-                        android:textColor="@color/colorWhite50"
-                        android:textSize="12sp" />
+                        android:textColor="#4DFFFFFF"
+                        android:textSize="11sp" />
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
-        </ceui.lisa.slinky.ui.InsetLayout>
-    </LinearLayout>
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </layout>
