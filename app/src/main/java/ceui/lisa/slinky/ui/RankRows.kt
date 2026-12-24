@@ -31,10 +31,25 @@ internal fun formatRankCount(count: Long): String {
     }
 }
 
-// The server already formats most badge values. Only shorten raw counts with a known unit.
+// The server already formats most badge values. Only shorten raw counts with a known unit
+// and strip redundant platform branding from rank pills.
 private val badgeCount = Regex("""(?<![\d.])\d{4,}(?=\s*(?:作|藏|部|浏览|收藏))""")
-private fun String.compactBadge() = badgeCount.replace(this) {
-    it.value.toLongOrNull()?.let(::formatRankCount) ?: it.value
+private val badgePixivBrand = Regex("""(?<![A-Za-z0-9])pixiv(?![A-Za-z0-9])""", RegexOption.IGNORE_CASE)
+private val extraSpaces = Regex("""\s{2,}""")
+
+internal fun formatRankBadge(raw: String): String {
+    val compacted = badgeCount.replace(raw) {
+        it.value.toLongOrNull()?.let(::formatRankCount) ?: it.value
+    }
+    if (!badgePixivBrand.containsMatchIn(compacted)) return compacted.trim()
+    return compacted.split('·')
+        .mapNotNull { segment ->
+            badgePixivBrand.replace(segment, "")
+                .replace(extraSpaces, " ")
+                .trim()
+                .takeIf { it.isNotEmpty() }
+        }
+        .joinToString(" · ")
 }
 
 private class PrimeEntry(val tag: ceui.lisa.slinky.models.Tag?, val file_path: String?, val preview_square_urls: List<String>?)
@@ -152,7 +167,7 @@ internal fun RankPayload.rows(query: RankQuery, offset: Int): List<RankRow> {
         })
         val metric = when (rank) {
             ShaftRank.AVERAGE -> "平均收藏 ${formatRankCount(artist.total_bookmarks / artist.work_count.coerceAtLeast(1))}"
-            ShaftRank.CONSISTENT -> artist.badge_text.orEmpty().compactBadge()
+            ShaftRank.CONSISTENT -> artist.badge_text?.let(::formatRankBadge).orEmpty()
             else -> "总收藏 ${formatRankCount(artist.total_bookmarks)}"
         }
         RankRow.Artist(preview, "#${offset + index + 1}  $metric")
@@ -169,7 +184,7 @@ internal fun RankPayload.rows(query: RankQuery, offset: Int): List<RankRow> {
             return@mapIndexedNotNull RankRow.Series(entry.series_id, entry.title.orEmpty(), summary.joinToString(" · "),
                 position, entry.user?.id, query.novel, cover)
         }
-        val metric = entry.badge_text?.compactBadge() ?: when (rank) {
+        val metric = entry.badge_text?.let(::formatRankBadge)?.takeIf(String::isNotEmpty) ?: when (rank) {
             ShaftRank.VIEW -> "${formatRankCount(entry.view_count)} 浏览"
             ShaftRank.TRENDING -> "热度 ${formatRankCount(entry.score.roundToLong())}"
             else -> "${formatRankCount(entry.bookmark_count)} 收藏"

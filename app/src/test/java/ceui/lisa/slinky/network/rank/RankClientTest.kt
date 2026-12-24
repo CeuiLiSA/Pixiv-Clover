@@ -4,6 +4,7 @@ import ceui.lisa.slinky.BuildConfig
 import ceui.lisa.slinky.network.rank.ShaftRank.*
 import ceui.lisa.slinky.ui.RankRow
 import ceui.lisa.slinky.ui.DiscoverRanksHolder
+import ceui.lisa.slinky.ui.formatRankBadge
 import ceui.lisa.slinky.ui.formatRankCount
 import ceui.lisa.slinky.ui.readPrimeTags
 import ceui.lisa.slinky.ui.rows
@@ -53,6 +54,28 @@ class RankClientTest {
         val artists = RankQuery(CONSISTENT)
         val artist = client.load(artists).payload.rows(artists, 0).single() as RankRow.Artist
         assertEquals("#1  中位数 1.2万藏 · 1.2千 作稳定产出", artist.label)
+    }
+
+    @Test fun pixivBrandingIsStrippedFromRankBadges() = runBlocking {
+        assertEquals("高收藏率 · 29% 收藏率", formatRankBadge("高收藏率 · Pixiv 29% 收藏率"))
+        assertEquals("高收藏率 · 21% 收藏率", formatRankBadge("高收藏率 · pixiv 21% 收藏率"))
+        assertEquals("1.2万 收藏", formatRankBadge("PIXIV 12345 收藏"))
+        assertEquals("高收藏率 · 热门", formatRankBadge("高收藏率 · Pixiv · 热门"))
+        assertEquals("", formatRankBadge("Pixiv"))
+        assertEquals("高收藏率 · 4.1x 转化指数", formatRankBadge("高收藏率 · 4.1x 转化指数"))
+        assertEquals("高藏占比 100%（≥5千藏）· 中位数 3万藏", formatRankBadge("高藏占比 100%（≥5千藏）· 中位数 3万藏"))
+
+        val client = client()
+        pix.enqueue(MockResponse().setBody("""{"items":[
+            {"position":10,"bookmark_count":4200,"badge_text":"高收藏率 · Pixiv 31% 收藏率",
+             "bean":{"id":10,"width":20,"height":20,"user":{"id":1,"account":"a"}}},
+            {"position":11,"bookmark_count":4200,"badge_text":"Pixiv",
+             "bean":{"id":11,"width":20,"height":20,"user":{"id":2,"account":"b"}}}
+        ]}"""))
+        val query = RankQuery(CONVERSION)
+        val rows = client.load(query).payload.rows(query, 0).map { it as RankRow.Illustration }
+        assertEquals("#10  高收藏率 · 31% 收藏率", rows[0].label)
+        assertEquals("#11  4.2千 收藏", rows[1].label)
     }
 
     @Test fun everyBoardHasOneEntryAndUsesItsFirstPartyRoute() = runBlocking {

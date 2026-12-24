@@ -3,6 +3,7 @@ package ceui.lisa.slinky.network.artist
 import ceui.lisa.slinky.models.Illust
 import ceui.lisa.slinky.models.Novel
 import ceui.lisa.slinky.models.User
+import ceui.lisa.slinky.ui.formatRankBadge
 import ceui.lisa.slinky.ui.formatRankCount
 
 /**
@@ -252,7 +253,7 @@ internal fun ArtistHubItem.displayablePreviewNovels(): List<Novel> =
  * is displayed separately next to the artist name).
  */
 internal fun formatArtistHubMetricsSummary(item: ArtistHubItem): String? {
-    val stats = item.stats ?: return item.badge_text?.takeIf { it.isNotBlank() }
+    val stats = item.stats ?: return item.badge_text?.let(::formatRankBadge)?.takeIf { it.isNotBlank() }
     val profile = item.profile
     val parts = ArrayList<String>(3)
     if (stats.p50_bookmarks >= 500) {

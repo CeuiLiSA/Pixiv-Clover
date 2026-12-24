@@ -91,29 +91,5 @@
             android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"/>
-
-        <TextView
-            android:text="加载中"
-            android:visibility="gone"
-            visibleOrGone="@{item.progressListener.glideState == GlideState.LOADING}"
-            android:textColor="@color/white"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"/>
-
-        <TextView
-            android:text="加载失败"
-            android:visibility="gone"
-            visibleOrGone="@{item.progressListener.glideState == GlideState.FAILED}"
-            android:textColor="@color/white"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"/>
-
-        <TextView
-            android:text="加载成功"
-            android:visibility="gone"
-            visibleOrGone="@{item.progressListener.glideState == GlideState.FINISHED}"
-            android:textColor="@color/white"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"/>
     </FrameLayout>
 </layout>
