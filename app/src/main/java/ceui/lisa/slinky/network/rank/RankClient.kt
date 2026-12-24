@@ -84,11 +84,14 @@ internal class RankClient(
     private val retrofit = Retrofit.Builder().baseUrl(pixshaft).client(http)
         .addConverterFactory(GsonConverterFactory.create(Util.gson)).build()
     private val api = retrofit.create(RankApi::class.java)
-    private val tickets = RankTickets(
+    internal val tickets = RankTickets(
         retrofit.newBuilder().client(http.newBuilder().callTimeout(5, TimeUnit.SECONDS).build())
             .build().create(RankAuthApi::class.java),
         signingKey, deviceId, currentUid, clock,
     )
+    internal val sharedHttp: OkHttpClient get() = http
+    internal val pixshaftUrl: HttpUrl get() = pixshaft
+    internal val uidProvider: () -> Long get() = currentUid
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

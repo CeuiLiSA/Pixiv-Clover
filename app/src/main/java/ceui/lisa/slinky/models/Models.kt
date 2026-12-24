@@ -182,6 +182,7 @@ data class User(
     val require_policy_agreement: Boolean? = null,
     val x_restrict: Int? = null,
     val comment: String? = null,
+    val is_accept_request: Boolean? = null,
 ) : Serializable, ModelObject {
     override val objectUniqueId: Long
         get() = id

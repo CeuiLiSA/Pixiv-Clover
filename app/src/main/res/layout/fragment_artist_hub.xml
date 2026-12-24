@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/artist_hub_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF09090B">
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:id="@+id/artist_hub_coordinator"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FF09090B">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/artist_hub_app_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
+            app:liftOnScroll="false" />
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/artist_hub_view_pager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#FF09090B"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <View
+        android:id="@+id/top_bar_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="top"
+        android:alpha="0"
+        android:background="#F509090B"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/top_bar_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/top_bar_row"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <FrameLayout
+                android:id="@+id/nav_back_container"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="start|center_vertical"
+                android:clickable="true"
+                android:contentDescription="@string/artist_hub_back"
+                android:focusable="true"
+                android:stateListAnimator="@animator/button_press_alpha">
+
+                <View
+                    android:id="@+id/nav_back_pill"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no" />
+
+                <ImageView
+                    android:id="@+id/nav_back_icon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_artist_hub_back" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/top_title_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginStart="56dp"
+                android:layout_marginEnd="56dp"
+                android:alpha="0"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/top_bar_title"
+                    style="@style/textMontserratBold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/artist_hub_title"
+                    android:textColor="@color/white"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/top_bar_subtitle"
+                    style="@style/textMontserratMedium"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/nav_action_container"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="end|center_vertical"
+                android:clickable="true"
+                android:contentDescription="@string/search"
+                android:focusable="true"
+                android:stateListAnimator="@animator/button_press_alpha">
+
+                <View
+                    android:id="@+id/nav_action_pill"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no" />
+
+                <ImageView
+                    android:id="@+id/nav_action_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_search_white" />
+            </FrameLayout>
+
+        </FrameLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/artist_hub_search_overlay_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
+</FrameLayout>

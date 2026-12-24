@@ -21,7 +21,14 @@ import com.google.android.material.tabs.TabLayout
 class DiscoverRanksHolder : SlinkyItem() {
     var selectedCategory = 0
 
-    internal class Entry(val rank: ShaftRank, val summary: String)
+    internal class Entry(
+        val rank: ShaftRank?,
+        val title: String,
+        val summary: String,
+        val isArtistHub: Boolean = false,
+    ) {
+        constructor(rank: ShaftRank, summary: String) : this(rank, rank.title, summary, false)
+    }
 
     companion object {
         internal val shortcuts = linkedMapOf(
@@ -44,6 +51,12 @@ class DiscoverRanksHolder : SlinkyItem() {
                 Entry(SERIES, "成系列的漫画与小说"),
             ),
             "画师" to listOf(
+                Entry(
+                    rank = null,
+                    title = "画师专区",
+                    summary = "约稿广场、热门题材、作画工具与极速检索",
+                    isArtistHub = true,
+                ),
                 Entry(AVERAGE, "按每部作品的平均收藏数排名"),
                 Entry(CONSISTENT, "多部作品都广受欢迎的画师"),
             ),
@@ -66,19 +79,22 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
     private val inflater = LayoutInflater.from(context)
     private var currentHeroUrl: String? = null
     private var currentCovers: Map<ShaftRank, String> = emptyMap()
+    private var currentArtistHubCoverUrl: String? = null
     private var currentCategoryPosition: Int = 0
-    private val renderedRows = mutableListOf<Pair<ShaftRank, ItemRankCategoryBinding>>()
+    private val renderedRows = mutableListOf<Pair<DiscoverRanksHolder.Entry, ItemRankCategoryBinding>>()
 
     private val coversObserver = Observer<DiscoverRankCoversSnapshot> { snapshot ->
         val (heroUrl, covers) = DiscoverRankCoverStore.resolveForDisplay(snapshot)
+        val artistHubCover = DiscoverRankCoverStore.resolveArtistHubCover(snapshot, covers.values)
         if (heroUrl != currentHeroUrl) {
             currentHeroUrl = heroUrl
             bindHeroCover(heroUrl)
         }
-        if (covers != currentCovers) {
+        if (covers != currentCovers || artistHubCover != currentArtistHubCoverUrl) {
             currentCovers = covers
-            renderedRows.forEach { (rank, rowBinding) ->
-                bindEntryCover(rowBinding, covers[rank])
+            currentArtistHubCoverUrl = artistHubCover
+            renderedRows.forEach { (entry, rowBinding) ->
+                bindEntryCover(rowBinding, resolveCoverForEntry(entry))
             }
         }
     }
@@ -100,9 +116,11 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
     }
 
     override fun onBindViewHolder(item: DiscoverRanksHolder) {
-        val (heroUrl, covers) = DiscoverRankCoverStore.resolveForDisplay()
+        val snapshot = DiscoverRankCoverStore.state.value
+        val (heroUrl, covers) = DiscoverRankCoverStore.resolveForDisplay(snapshot)
         currentHeroUrl = heroUrl
         currentCovers = covers
+        currentArtistHubCoverUrl = DiscoverRankCoverStore.resolveArtistHubCover(snapshot, covers.values)
         bindHeroCover(heroUrl)
         DiscoverRankCoverStore.stateLiveData.observe(lifecycleOwner, coversObserver)
         DiscoverRankCoverStore.refreshAsync()
@@ -131,16 +149,19 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
         binding.entries.removeAllViews()
         DiscoverRanksHolder.groups.values.elementAt(position).forEach { entry ->
             val row = ItemRankCategoryBinding.inflate(inflater, binding.entries, false)
-            row.title.text = entry.rank.title
+            row.title.text = entry.title
             row.summary.text = entry.summary
             row.root.clipToOutline = true
             row.cover.clipToOutline = true
-            bindEntryCover(row, currentCovers[entry.rank])
-            row.root.setOnClick { openRank(entry.rank) }
+            bindEntryCover(row, resolveCoverForEntry(entry))
+            row.root.setOnClick { openEntry(entry) }
             binding.entries.addView(row.root)
-            renderedRows.add(entry.rank to row)
+            renderedRows.add(entry to row)
         }
     }
+
+    private fun resolveCoverForEntry(entry: DiscoverRanksHolder.Entry): String? =
+        if (entry.isArtistHub) currentArtistHubCoverUrl else entry.rank?.let { currentCovers[it] }
 
     private fun bindHeroCover(url: String?) {
         if (!url.isNullOrBlank()) {
@@ -164,6 +185,14 @@ class DiscoverRanksViewHolder(binding: ItemDiscoverRanksBinding) :
             Glide.with(row.cover).clear(row.cover)
             row.cover.setImageDrawable(null)
         }
+    }
+
+    private fun openEntry(entry: DiscoverRanksHolder.Entry) {
+        if (entry.isArtistHub) {
+            binding.root.findFragment<NavFragment>().pushFragment(R.id.artistHubFragment)
+            return
+        }
+        entry.rank?.let(::openRank)
     }
 
     private fun openRank(rank: ShaftRank) {

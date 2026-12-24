@@ -68,6 +68,7 @@ internal data class HeroCoverCandidate(
 internal data class DiscoverRankCoversSnapshot(
     val candidatesByRank: Map<ShaftRank, List<RankCoverCandidate>> = emptyMap(),
     val heroCandidates: List<HeroCoverCandidate> = emptyList(),
+    val artistHubCandidates: List<RankCoverCandidate> = emptyList(),
 )
 
 internal object DiscoverRankCoverResolver {
@@ -128,6 +129,32 @@ internal object DiscoverRankCoverResolver {
             }
         }
         return parsed
+    }
+
+    fun parseArtistHubCovers(resp: DiscoverRankCoversResponse?): List<RankCoverCandidate> {
+        val raw = resp?.covers?.get("artist_hub") ?: return emptyList()
+        return raw.mapNotNull { item ->
+            if (item == null) return@mapNotNull null
+            val url = item.square_medium?.trim()
+            if (!isValidCoverUrl(url)) return@mapNotNull null
+            RankCoverCandidate(
+                id = item.id,
+                userId = item.user_id,
+                squareMedium = url!!,
+                aiType = item.ai_type,
+            )
+        }
+    }
+
+    fun pickArtistHubCoverUrl(
+        candidates: List<RankCoverCandidate>,
+        usedUrls: Set<String> = emptySet(),
+        isAllowed: (RankCoverCandidate) -> Boolean = { true },
+    ): String? {
+        val eligible = candidates.filter { isValidCoverUrl(it.squareMedium) && isAllowed(it) }
+        if (eligible.isEmpty()) return null
+        val picked = eligible.firstOrNull { it.squareMedium.trim() !in usedUrls } ?: eligible.first()
+        return picked.squareMedium.trim()
     }
 
     fun parseHeroCandidates(payload: RecentWorksCoverPayload?): List<HeroCoverCandidate> {
@@ -252,8 +279,11 @@ internal class DiscoverRankCoversClient(
         .build()
         .create(V2CoverApi::class.java)
 
+    suspend fun fetchPixshaftCoversRaw(): DiscoverRankCoversResponse =
+        pixshaftApi.discoverRankCovers()
+
     suspend fun fetchPixshaftCovers(): Map<ShaftRank, List<RankCoverCandidate>> =
-        DiscoverRankCoverResolver.parseRankCovers(pixshaftApi.discoverRankCovers())
+        DiscoverRankCoverResolver.parseRankCovers(fetchPixshaftCoversRaw())
 
     suspend fun fetchV2Covers(): Map<ShaftRank, List<RankCoverCandidate>> =
         DiscoverRankCoverResolver.parseRankCovers(v2Api.discoverRankCovers())
@@ -314,10 +344,19 @@ internal object DiscoverRankCoverStore {
         refreshJob?.cancel()
         refreshJob = scope.launch {
             launch {
-                val parsed = safeFetch("pixshaft") { client.fetchPixshaftCovers() }
-                if (gen == generation.get() && parsed.isNotEmpty()) {
-                    _state.update { it.copy(candidatesByRank = it.candidatesByRank + parsed) }
-                    lastLoadedElapsedMs = elapsedClock()
+                val raw = safeFetchNullable("pixshaft") { client.fetchPixshaftCoversRaw() }
+                if (gen == generation.get() && raw != null) {
+                    val parsed = DiscoverRankCoverResolver.parseRankCovers(raw)
+                    val artistHub = DiscoverRankCoverResolver.parseArtistHubCovers(raw)
+                    if (parsed.isNotEmpty() || artistHub.isNotEmpty()) {
+                        _state.update {
+                            it.copy(
+                                candidatesByRank = it.candidatesByRank + parsed,
+                                artistHubCandidates = if (artistHub.isNotEmpty()) artistHub else it.artistHubCandidates,
+                            )
+                        }
+                        lastLoadedElapsedMs = elapsedClock()
+                    }
                 }
             }
             launch {
@@ -354,6 +393,33 @@ internal object DiscoverRankCoverStore {
             },
         )
         return heroUrl to covers
+    }
+
+    fun resolveArtistHubCover(
+        snapshot: DiscoverRankCoversSnapshot = _state.value,
+        usedCovers: Collection<String> = emptyList(),
+    ): String? {
+        return DiscoverRankCoverResolver.pickArtistHubCoverUrl(
+            candidates = snapshot.artistHubCandidates,
+            usedUrls = usedCovers.toHashSet(),
+            isAllowed = { candidate ->
+                (candidate.id <= 0L || !MuteStore.isMuted(MuteType.ILLUST, candidate.id.toString())) &&
+                    (candidate.userId <= 0L || !MuteStore.isUserMuted(candidate.userId))
+            },
+        )
+    }
+
+    private suspend fun <T> safeFetchNullable(source: String, block: suspend () -> T): T? {
+        return withContext(Dispatchers.IO) {
+            try {
+                block()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (err: Exception) {
+                Timber.d(err, "Discover rank covers (%s) fetch skipped", source)
+                null
+            }
+        }
     }
 
     private suspend fun <T> safeFetch(source: String, block: suspend () -> T): T {

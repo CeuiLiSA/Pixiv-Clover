@@ -13,6 +13,15 @@
     </fragment>
 
     <fragment
+        android:id="@+id/artistHubFragment"
+        android:name="ceui.lisa.slinky.ui.artist.ArtistHubFragment"
+        android:label="ArtistHubFragment">
+        <argument android:name="initial_tab" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+        <argument android:name="initial_tag" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+        <argument android:name="initial_tool" app:argType="string" app:nullable="true" android:defaultValue="@null" />
+    </fragment>
+
+    <fragment
         android:id="@+id/navigation_caption_fragment"
         android:name="ceui.lisa.slinky.ui.CaptionFragment"
         android:label="CaptionFragment">

@@ -68,9 +68,10 @@ class RankClientTest {
             SINGLE to "single-works?scope=all", GALLERY to "gallery-works?tier=8p",
         )
         val links = listOf(RECENT) + DiscoverRanksHolder.shortcuts.keys +
-            DiscoverRanksHolder.groups.values.flatten().map { it.rank }
+            DiscoverRanksHolder.groups.values.flatten().mapNotNull { it.rank }
         assertEquals(19, links.size)
         assertEquals(routes.keys + setOf(RECENT, TRENDING, PRIME), links.toSet())
+        assertTrue(DiscoverRanksHolder.groups["画师"]?.firstOrNull()?.isArtistHub == true)
         routes.forEach { (rank, route) ->
             val cursor = rank in listOf(TAG, CONSISTENT, CONVERSION, SINGLE, GALLERY)
             val server = if (cursor) pix else v2

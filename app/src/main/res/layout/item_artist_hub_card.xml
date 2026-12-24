@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/artist_hub_card_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_membership_surface_pro"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:orientation="vertical">
+
+    <!-- Top-3 representative works flush to the top of the card -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/artist_previews_grid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/artist_work_one"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="#FF1A1C24"
+            android:contentDescription="@string/artist_hub_kind_illust"
+            android:scaleType="centerCrop"
+            app:layout_constraintDimensionRatio="H,1:1"
+            app:layout_constraintEnd_toStartOf="@id/artist_work_two"
+            app:layout_constraintHorizontal_chainStyle="spread_inside"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageView
+            android:id="@+id/artist_work_two"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="2dp"
+            android:background="#FF1A1C24"
+            android:contentDescription="@string/artist_hub_kind_illust"
+            android:scaleType="centerCrop"
+            app:layout_constraintDimensionRatio="H,1:1"
+            app:layout_constraintEnd_toStartOf="@id/artist_work_three"
+            app:layout_constraintStart_toEndOf="@id/artist_work_one"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageView
+            android:id="@+id/artist_work_three"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="2dp"
+            android:background="#FF1A1C24"
+            android:contentDescription="@string/artist_hub_kind_illust"
+            android:scaleType="centerCrop"
+            app:layout_constraintDimensionRatio="H,1:1"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/artist_work_two"
+            app:layout_constraintTop_toTopOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Identity & Follow Row backed by optional low-opacity blurred profile banner wash -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/artist_identity_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/artist_backdrop_image"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:alpha="0.28"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <LinearLayout
+            android:id="@+id/artist_identity_row"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/artist_avatar"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:src="@drawable/mask_src_circle"
+                app:civ_border_color="#4D34A6FF"
+                app:civ_border_width="1.5dp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/artist_name"
+                        style="@style/textMontserratSemiBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/white"
+                        android:textSize="15.5sp"
+                        app:layout_constrainedWidth="true"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/artist_inline_request_pill"
+                        app:layout_constraintHorizontal_bias="0"
+                        app:layout_constraintHorizontal_chainStyle="packed"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        tools:text="MikaSensei" />
+
+                    <TextView
+                        android:id="@+id/artist_inline_request_pill"
+                        style="@style/textMontserratBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:maxLines="1"
+                        android:paddingStart="7dp"
+                        android:paddingTop="2dp"
+                        android:paddingEnd="7dp"
+                        android:paddingBottom="2dp"
+                        android:text="@string/artist_hub_badge_request"
+                        android:textColor="#FF6EE7B7"
+                        android:textSize="10sp"
+                        android:visibility="gone"
+                        app:layout_constraintBottom_toBottomOf="@id/artist_name"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toEndOf="@id/artist_name"
+                        app:layout_constraintTop_toTopOf="@id/artist_name"
+                        app:layout_goneMarginStart="0dp"
+                        tools:visibility="visible" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <TextView
+                    android:id="@+id/artist_account"
+                    style="@style/textMontserratMedium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#8AFFFFFF"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    tools:text="\@mika_art"
+                    tools:visibility="visible" />
+
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/artist_follow_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ceui.lisa.slinky.styles.ProgressTextButton
+                    android:id="@+id/artist_follow_btn"
+                    style="@style/BlueShiningButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:minWidth="68dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/follow"
+                    android:textSize="13sp"
+                    app:ptb_progress_stroke_width="3dp"
+                    app:ptb_progress_width="14dp" />
+
+                <ceui.lisa.slinky.styles.ProgressTextButton
+                    android:id="@+id/artist_unfollow_btn"
+                    style="@style/RedShiningButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:minWidth="68dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/unfollow"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    app:ptb_progress_stroke_width="3dp"
+                    app:ptb_progress_width="14dp" />
+
+            </FrameLayout>
+
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Rich Profile & Archive Footer -->
+    <LinearLayout
+        android:id="@+id/artist_meta_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="13dp">
+
+        <TextView
+            android:id="@+id/artist_badge_summary"
+            style="@style/textMontserratMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="#FF59B8FF"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="中位 6.8千藏 · 收录 42/185 作 · 连载作者"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/artist_bio_snippet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:ellipsize="end"
+            android:lineSpacingMultiplier="1.25"
+            android:maxLines="2"
+            android:textColor="#B0FFFFFF"
+            android:textSize="12.5sp"
+            android:visibility="gone"
+            tools:text="插画与漫画创作，欢迎通过 Pixiv Request 约稿。"
+            tools:visibility="visible" />
+
+        <com.google.android.flexbox.FlexboxLayout
+            android:id="@+id/artist_chips_flow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            app:alignItems="center"
+            app:flexWrap="wrap" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -23,7 +23,7 @@ class DiscoverRankCoversTest {
             "year_rank", "month_rank",
         ).mapNotNull(DiscoverRankCoverResolver::rankForCoverKey).toSet()
 
-        val allDiscoverCardRanks = DiscoverRanksHolder.groups.values.flatten().map { it.rank }.toSet()
+        val allDiscoverCardRanks = DiscoverRanksHolder.groups.values.flatten().mapNotNull { it.rank }.toSet()
         assertEquals(allDiscoverCardRanks, mapped)
         assertNull(DiscoverRankCoverResolver.rankForCoverKey("unknown_key"))
     }
@@ -164,5 +164,30 @@ class DiscoverRankCoversTest {
                 assertEquals("/api/v1/recent/works?type=illust&limit=12", v2.takeRequest().path)
             }
         }
+    }
+
+    @Test
+    fun `artist_hub cover parsing and deduplication picks unused SFW thumbnail`() {
+        val dupUrl = "https://i.pximg.net/c/540x540_10_webp/img-master/img/101_p0_square1200.jpg"
+        val uniqueUrl = "https://i.pximg.net/c/540x540_10_webp/img-master/img/202_p0_square1200.jpg"
+        val resp = DiscoverRankCoversResponse(
+            computed_at = 1800000000000L,
+            covers = mapOf(
+                "artist_hub" to listOf(
+                    DiscoverRankCoverItem(id = 101L, user_id = 11L, square_medium = dupUrl),
+                    DiscoverRankCoverItem(id = 202L, user_id = 22L, square_medium = uniqueUrl),
+                ),
+            ),
+        )
+        val parsed = DiscoverRankCoverResolver.parseArtistHubCovers(resp)
+        assertEquals(2, parsed.size)
+        assertEquals(
+            uniqueUrl,
+            DiscoverRankCoverResolver.pickArtistHubCoverUrl(parsed, usedUrls = setOf(dupUrl)),
+        )
+        assertEquals(
+            dupUrl,
+            DiscoverRankCoverResolver.pickArtistHubCoverUrl(parsed, usedUrls = emptySet()),
+        )
     }
 }
