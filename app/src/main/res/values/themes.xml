@@ -21,15 +21,6 @@
         <item name="enableEdgeToEdge">true</item>
     </style>
 
-    <style name="SlinkyAlert" parent="@android:style/Theme.Dialog">
-        <item name="android:windowFrame">@null</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:background">@drawable/mercury_alert_bg</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.3</item>
-    </style>
-
     <style name="SlinkyHud" parent="android:Theme.Material.Dialog">
         <item name="android:windowFrame">@null</item>
         <item name="android:windowNoTitle">true</item>
@@ -139,11 +130,6 @@
     <style name="textShippori">
         <item name="fontFamily">@font/shippori</item>
     </style>
-
-    <style name="Theme.MyApplication.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
-
-    <style name="Theme.MyApplication.PopupOverlay" parent="ThemeOverlay.AppCompat.Light" />
-
 
     <style name="MercuryPrompt" parent="Theme.AppCompat.Light.Dialog.MinWidth">
         <item name="colorAccent">@color/colorAccent</item>

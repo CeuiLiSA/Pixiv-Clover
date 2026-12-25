@@ -261,11 +261,6 @@
     <dimen name="player_base_height">220dp</dimen>
     <dimen name="player_controller_base_height">40dp</dimen>
     <string name="title_retry">Try Again!</string>
-    <style name="AppTheme.Button" parent="Widget.AppCompat.Button.Colored">
-        <item name="android:textColor">@color/black</item>
-        <item name="android:background">@drawable/shape_border</item>
-        <item name="android:textSize">10sp</item>
-    </style>
     <declare-styleable name="AndExoPlayerView">
         <attr name="andexo_resize_mode" />
         <attr name="andexo_aspect_ratio" />
