@@ -19,11 +19,7 @@ import android.view.animation.RotateAnimation
 import android.view.animation.TranslateAnimation
 import android.widget.EditText
 import androidx.activity.viewModels
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -35,7 +31,11 @@ import ceui.lisa.slinky.network.Settings
 import ceui.lisa.slinky.network.Util
 import ceui.lisa.slinky.ui.NavFragment
 import ceui.lisa.slinky.ui.SettingsFragment
+import ceui.lisa.slinky.ui.applySafeDrawingMargin
+import ceui.lisa.slinky.ui.applySafeDrawingPadding
 import ceui.lisa.slinky.ui.dialog.alertNotice
+import ceui.lisa.slinky.ui.enableSlinkyEdgeToEdge
+import ceui.lisa.slinky.ui.installEdgeToEdgeCompatDispatch
 import ceui.lisa.slinky.ui.setOnClick
 import ceui.lisa.slinky.ui.showIllust
 import ceui.lisa.slinky.ui.showUser
@@ -93,6 +93,9 @@ class LandingActivity : FullScreenActivity() {
 
         val binding =
             DataBindingUtil.setContentView<ActivityLandingBinding>(this, R.layout.activity_landing)
+
+        binding.cloverLogo.applySafeDrawingMargin(left = true, top = true, right = true)
+        binding.bottomLayout.applySafeDrawingPadding(left = true, right = true, bottom = true)
 
         binding.firstText.movementMethod = LinkMovementMethod.getInstance()
         val matchTOS = getString(R.string.terms_of_service)
@@ -258,23 +261,15 @@ open class FullScreenActivity : AppCompatActivity() {
     private val viewModel: TouchScreenViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableSlinkyEdgeToEdge()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
     }
 
     override fun onContentChanged() {
         super.onContentChanged()
-        // Vertical insets are handled by InsetLayout; protect landscape controls
-        // from side navigation bars and display cutouts once at the activity root.
-        val content = findViewById<View>(android.R.id.content)
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
-            val safeInsets = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.updatePadding(left = safeInsets.left, right = safeInsets.right)
-            insets
-        }
-        ViewCompat.requestApplyInsets(content)
+        // Backport modern sibling inset dispatch to API <= 29 while letting full-bleed
+        // backgrounds and media draw edge-to-edge behind cutouts and system bars.
+        installEdgeToEdgeCompatDispatch()
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {

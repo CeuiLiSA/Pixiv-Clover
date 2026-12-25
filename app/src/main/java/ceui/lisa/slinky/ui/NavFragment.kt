@@ -15,8 +15,10 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentDialog
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
@@ -45,7 +47,8 @@ import ceui.lisa.slinky.safeCall
 import ceui.lisa.slinky.ui.dialog.alertNotice
 import ceui.lisa.slinky.ui.dialog.showSpinner
 import ceui.lisa.slinky.ui.novel.NovelTextFragmentArgs
-import com.blankj.utilcode.util.BarUtils
+import com.google.android.material.appbar.CollapsingToolbarLayout
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.yalantis.ucrop.UCrop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -109,8 +112,34 @@ open class NavFragment(layoutId: Int) : Fragment(layoutId), ActionBarContainer, 
                     null,
                     false
                 )
-                toolbarBinding.placeHolder.updateLayoutParams {
-                    height = BarUtils.getStatusBarHeight()
+                val isInBottomSheet = findAncestorOrSelf<BottomSheetDialogFragment>() != null
+                toolbarBinding.toolbar.getOrCaptureInitialInsets()
+                val applyInsetsToToolbar: (SafeInsetValues) -> Unit = { safe ->
+                    val topInset = if (isInBottomSheet) 0 else safe.top
+                    if (toolbarBinding.placeHolder.layoutParams.height != topInset) {
+                        toolbarBinding.placeHolder.updateLayoutParams {
+                            height = topInset
+                        }
+                    }
+                    val initial = toolbarBinding.toolbar.getOrCaptureInitialInsets()
+                    val leftPad = initial.padding.left + safe.left
+                    val rightPad = initial.padding.right + safe.right
+                    if (toolbarBinding.toolbar.paddingLeft != leftPad ||
+                        toolbarBinding.toolbar.paddingRight != rightPad
+                    ) {
+                        toolbarBinding.toolbar.updatePadding(left = leftPad, right = rightPad)
+                    }
+                }
+                if (toolbarContainer.hasCollapsingToolbarAncestor()) {
+                    activity?.window?.decorView
+                        ?.let { ViewCompat.getRootWindowInsets(it) }
+                        ?.safeDrawingInsets()
+                        ?.let(applyInsetsToToolbar)
+                } else {
+                    toolbarBinding.root.doOnApplyWindowInsets { _, insets, _ ->
+                        applyInsetsToToolbar(insets.safeDrawingInsets())
+                        insets
+                    }
                 }
 
                 actionBarViewModel.startButtonColor.observe(viewLifecycleOwner) {
@@ -219,6 +248,27 @@ open class NavFragment(layoutId: Int) : Fragment(layoutId), ActionBarContainer, 
         return true
     }
 
+    protected fun applyToolbarInsets(safe: SafeInsetValues) {
+        val root = view ?: return
+        val isInBottomSheet = findAncestorOrSelf<BottomSheetDialogFragment>() != null
+        val placeHolder = root.findViewById<View?>(R.id.place_holder)
+        val toolbar = root.findViewById<View?>(R.id.toolbar)
+        if (placeHolder != null) {
+            val topInset = if (isInBottomSheet) 0 else safe.top
+            if (placeHolder.layoutParams.height != topInset) {
+                placeHolder.updateLayoutParams { height = topInset }
+            }
+        }
+        if (toolbar != null) {
+            val initial = toolbar.getOrCaptureInitialInsets()
+            val leftPad = initial.padding.left + safe.left
+            val rightPad = initial.padding.right + safe.right
+            if (toolbar.paddingLeft != leftPad || toolbar.paddingRight != rightPad) {
+                toolbar.updatePadding(left = leftPad, right = rightPad)
+            }
+        }
+    }
+
     override val actionbarContent: ActionBarViewModel get() = actionBarViewModel
 
     fun onLongClickIllustImpl(illust: Illust) {
@@ -310,5 +360,16 @@ interface ActionBarContainer {
 class NavFragmentViewModel(state: SavedStateHandle) : ViewModel() {
 
     val viewCreatedTime = state.getLiveData<Long>("viewCreatedTime")
+}
+
+private fun View.hasCollapsingToolbarAncestor(): Boolean {
+    var itr = parent
+    while (itr != null) {
+        if (itr is CollapsingToolbarLayout) {
+            return true
+        }
+        itr = itr.parent
+    }
+    return false
 }
 

@@ -6,6 +6,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.WindowCompat
 import androidx.core.view.updateLayoutParams
 import androidx.navigation.fragment.navArgs
 import ceui.lisa.slinky.R
@@ -17,7 +18,6 @@ import ceui.lisa.slinky.network.requireUserPrefImpl
 import ceui.lisa.slinky.styles.ProgressTextButton
 import ceui.lisa.slinky.ui.dialog.alertNotice
 import ceui.lisa.slinky.ui.dialog.showSpinner
-import com.blankj.utilcode.util.BarUtils
 import com.just.agentweb.AgentWeb
 import com.just.agentweb.WebChromeClient
 import com.just.agentweb.WebViewClient
@@ -35,9 +35,19 @@ class WebViewFragment : CacheViewFragment(R.layout.fragment_web_view) {
             return
         }
 
-        binding.colorHeader.updateLayoutParams {
-            height = BarUtils.getStatusBarHeight()
+        binding.colorHeader.doOnApplyWindowInsets { header, insets, _ ->
+            val safeTop = insets.safeDrawingInsets().top
+            if (header.layoutParams.height != safeTop) {
+                header.updateLayoutParams { height = safeTop }
+            }
+            insets
         }
+        binding.webViewHolder.applySafeDrawingPadding(
+            left = true,
+            right = true,
+            bottom = true,
+            includeIme = true,
+        )
 
         val webViewClient = object : WebViewClient() {
             override fun onReceivedSslError(
@@ -108,6 +118,21 @@ class WebViewFragment : CacheViewFragment(R.layout.fragment_web_view) {
                     }
                 }
             })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Pixivision's top status bar wash is bright yellow (#f8e71c), so use dark icons while visible.
+        activity?.window?.let { w ->
+            WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = true
+        }
+    }
+
+    override fun onPause() {
+        activity?.window?.let { w ->
+            WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = false
+        }
+        super.onPause()
     }
 }
 

@@ -31,6 +31,8 @@ import ceui.lisa.slinky.models.Novel
 import ceui.lisa.slinky.models.User
 import ceui.lisa.slinky.network.Settings
 import ceui.lisa.slinky.styles.ProgressTextButton
+import ceui.lisa.slinky.ui.doOnApplyWindowInsets
+import ceui.lisa.slinky.ui.safeDrawingInsets
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -214,10 +216,21 @@ internal class ArtistHubSearchOverlayFragment : Fragment(), ArtistHubHostActions
         body.addView(emptyPrompt, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            topBar.updatePadding(top = bars.top + ctx.ahDp(8))
-            bottomInsetPx = bars.bottom + ctx.ahDp(16)
+        val baseTopH = ctx.ahDp(12)
+        val baseTopPad = ctx.ahDp(8)
+        val baseToggleH = ctx.ahDp(16)
+        root.doOnApplyWindowInsets { _, insets, _ ->
+            val safe = insets.safeDrawingInsets(includeIme = true)
+            topBar.updatePadding(
+                left = baseTopH + safe.left,
+                top = safe.top + baseTopPad,
+                right = baseTopH + safe.right,
+            )
+            toggleRow?.updatePadding(
+                left = baseToggleH + safe.left,
+                right = baseToggleH + safe.right,
+            )
+            bottomInsetPx = safe.bottom + ctx.ahDp(16)
             currentFeed()?.applyBottomPadding(bottomInsetPx)
             insets
         }

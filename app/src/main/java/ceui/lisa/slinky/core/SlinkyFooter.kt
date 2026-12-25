@@ -7,6 +7,7 @@ import android.view.View
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import ceui.lisa.slinky.databinding.ItemLoadingBinding
+import ceui.lisa.slinky.ui.applySafeDrawingPadding
 import ceui.lisa.slinky.ui.pxValue
 import com.scwang.smart.refresh.footer.ClassicsFooter
 
@@ -24,6 +25,7 @@ class SlinkyFooter(context: Context, attrs: AttributeSet? = null) : ClassicsFoot
             emptyFrame.updateLayoutParams {
                 height = 100.pxValue
             }
+            root.applySafeDrawingPadding(bottom = true)
         }
 
     override fun getView(): View {

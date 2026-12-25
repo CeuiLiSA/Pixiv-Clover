@@ -16,9 +16,7 @@
         <View
             android:id="@+id/place_holder"
             android:layout_width="match_parent"
-            android:layout_height="0.1dp">
-
-        </View>
+            android:layout_height="0dp" />
 
         <RelativeLayout
             android:id="@+id/toolbar"

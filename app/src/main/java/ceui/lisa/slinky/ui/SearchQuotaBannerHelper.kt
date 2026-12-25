@@ -44,6 +44,7 @@ internal fun NavFragment.attachSearchQuotaBanner(binding: FragmentSlinkyListBind
     }
     val insertIndex = if (root.childCount > 1) 1 else 0
     root.addView(banner, insertIndex)
+    banner.applySafeDrawingMargin(left = true, right = true)
 
     viewLifecycleOwner.lifecycleScope.launch {
         viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

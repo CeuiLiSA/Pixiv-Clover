@@ -5,7 +5,7 @@
 
     </data>
 
-    <ceui.lisa.slinky.ui.InsetLayout
+    <FrameLayout
         android:id="@+id/bottom_sheet"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
@@ -13,7 +13,8 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/list_view"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            android:clipToPadding="false">
 
         </androidx.recyclerview.widget.RecyclerView>
 
@@ -24,5 +25,5 @@
             android:layout_gravity="center">
 
         </ceui.lisa.slinky.styles.ProgressImageButton>
-    </ceui.lisa.slinky.ui.InsetLayout>
+    </FrameLayout>
 </layout>

@@ -7,7 +7,7 @@
 
     </data>
 
-    <ceui.lisa.slinky.ui.InsetLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -35,8 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:orientation="vertical"
-            app:layout_inset_adjust_padding="top|bottom">
+            android:orientation="vertical">
 
             <LinearLayout
                 android:id="@+id/checkbox_one"
@@ -111,5 +110,5 @@
 
         </LinearLayout>
 
-    </ceui.lisa.slinky.ui.InsetLayout>
+    </FrameLayout>
 </layout>

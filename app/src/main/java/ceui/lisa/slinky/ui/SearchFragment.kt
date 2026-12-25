@@ -50,6 +50,12 @@ class SearchFragment : NavFragment(R.layout.fragment_search) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         actionbarContent.title.value = getString(R.string.search)
+        binding.searchScroll.applySafeDrawingPadding(
+            left = true,
+            right = true,
+            bottom = true,
+            includeIme = true,
+        )
         binding.viewModel = viewModel
         binding.search.setOnClick {
             performSearch()

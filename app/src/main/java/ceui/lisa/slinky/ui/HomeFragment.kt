@@ -3,6 +3,8 @@ package ceui.lisa.slinky.ui
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.insets.GradientProtection
 import androidx.databinding.ViewDataBinding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.findFragment
@@ -65,6 +67,17 @@ class HomeFragment : NavFragment(R.layout.fragment_tab_with_bottom_bar) {
             viewLifecycleOwner,
             backPressedCallback
         )
+
+        binding.homeProtectionLayout.setProtections(
+            listOf(
+                GradientProtection(
+                    WindowInsetsCompat.Side.TOP,
+                    SLINKY_TOP_BAR_PROTECTION_COLOR,
+                )
+            )
+        )
+        binding.headerLayout.applySafeDrawingPadding(left = true, top = true, right = true)
+        binding.bottomBar.applySafeDrawingMargin(left = true, right = true, bottom = true)
         binding.viewPager.adapter = object : FragmentStateAdapter(this) {
             override fun getItemCount(): Int {
                 return 3
@@ -130,6 +143,10 @@ class HomeFragment : NavFragment(R.layout.fragment_tab_with_bottom_bar) {
             )
         )
         binding.bottomBar.setUpWithViewPager(binding.viewPager)
+    }
+
+    companion object {
+        const val HOME_BOTTOM_BAR_CLEARANCE_DP = 68f
     }
 }
 

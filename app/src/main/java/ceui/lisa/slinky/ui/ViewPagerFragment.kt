@@ -3,6 +3,8 @@ package ceui.lisa.slinky.ui
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.insets.GradientProtection
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -110,6 +112,16 @@ class ViewPagerFragment : NavFragment(R.layout.fragment_view_pager), ViewPagerCo
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        binding.searchParent.setProtections(
+            listOf(
+                GradientProtection(
+                    WindowInsetsCompat.Side.TOP,
+                    SLINKY_TOP_BAR_PROTECTION_COLOR,
+                )
+            )
+        )
+        binding.appBar.applySafeDrawingPadding(left = true, top = true, right = true)
 
         if (safeArgs.type == ViewPagerContentType.TYPE_SEARCH_ILLUST ||
             safeArgs.type == ViewPagerContentType.TYPE_SEARCH_KEY_WORD ||

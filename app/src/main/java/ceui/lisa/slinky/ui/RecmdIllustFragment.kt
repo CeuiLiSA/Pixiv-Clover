@@ -14,7 +14,7 @@ import ceui.lisa.slinky.models.Illust
 import ceui.lisa.slinky.models.IllustResponse
 import ceui.lisa.slinky.network.Client
 import ceui.lisa.slinky.utils.visibleOrGone
-import com.blankj.utilcode.util.BarUtils
+import com.scwang.smart.refresh.layout.SmartRefreshLayout
 
 class RecmdIllustRepository : IllustListRepository<RecmdIllustFragment>(
     loader = { Client.appApi.getRecommendIllusts(false) }
@@ -23,7 +23,7 @@ class RecmdIllustRepository : IllustListRepository<RecmdIllustFragment>(
         fragment: RecmdIllustFragment,
         displayList: List<Illust>
     ) {
-        val headerHeight = BarUtils.getActionBarHeight() + fragment.dipToPx(12F)
+        val headerHeight = fragment.requireContext().resolveActionBarHeightPx() + fragment.dipToPx(12F)
         holderList.value = listOf(
             SpaceHolder(headerHeight),
             SpaceHolder(headerHeight),
@@ -52,6 +52,26 @@ class RecmdIllustFragment : SlinkyListFragment(), ReselectAction {
 
     override fun isDefaultLayoutManager(): Boolean {
         return false
+    }
+
+    override fun applyListEdgeToEdgeInsets(
+        listView: RecyclerView,
+        refreshLayout: SmartRefreshLayout,
+    ) {
+        val isEmbeddedInHome = parentFragment is HomeFragment
+        val headerHeight = requireContext().resolveActionBarHeightPx() + dipToPx(12f)
+        val bottomClearance = if (isEmbeddedInHome) dipToPx(HomeFragment.HOME_BOTTOM_BAR_CLEARANCE_DP) else 0
+        listView.applyEdgeToEdgeListInsets(
+            refreshLayout = refreshLayout,
+            applyTop = isEmbeddedInHome,
+            applyHorizontal = true,
+            applyBottom = true,
+            extraBottomPx = { bottomClearance },
+        ) { safe ->
+            if (isEmbeddedInHome) {
+                refreshLayout.setHeaderInsetStartPx(safe.top + headerHeight)
+            }
+        }
     }
 
     override fun onReselected(index: Int) {

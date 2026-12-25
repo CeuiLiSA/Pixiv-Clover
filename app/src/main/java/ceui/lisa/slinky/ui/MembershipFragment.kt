@@ -48,7 +48,6 @@ import ceui.lisa.slinky.showPush
 import ceui.lisa.slinky.ui.dialog.alertNotice
 import ceui.lisa.slinky.utils.binding_loadUserHead
 import ceui.lisa.slinky.utils.openWebPageWithSystemBrowser
-import com.blankj.utilcode.util.BarUtils
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Job
@@ -232,23 +231,34 @@ class MembershipFragment : NavFragment(R.layout.fragment_membership) {
     }
 
     private fun setupCollapsingHeaderAndTabs() {
-        val tv = TypedValue()
-        val actionBarHeight = if (requireContext().theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
-            TypedValue.complexToDimensionPixelSize(tv.data, resources.displayMetrics)
-        } else {
-            dipToPx(56f)
-        }
-        val pinnedToolbarHeight = BarUtils.getStatusBarHeight() + actionBarHeight
-        binding.collapsingToolbar.minimumHeight = pinnedToolbarHeight
-        binding.accountStatusSection.updatePadding(top = pinnedToolbarHeight + dipToPx(6f))
-
+        val actionBarHeight = requireContext().resolveActionBarHeightPx()
+        val statusTopGap = dipToPx(6f)
+        val baseStatusH = binding.accountStatusSection.paddingLeft
+        val baseScrollH = binding.scrollContent.paddingLeft
         val baseBottomPad = dipToPx(40f)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.membershipCoordinator) { _, insets ->
-            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            binding.scrollContent.updatePadding(bottom = baseBottomPad + navBottom)
+        binding.membershipCoordinator.doOnApplyWindowInsets { _, insets, _ ->
+            val safe = insets.safeDrawingInsets()
+            applyToolbarInsets(safe)
+            val pinnedToolbarHeight = safe.top + actionBarHeight
+            if (binding.collapsingToolbar.minimumHeight != pinnedToolbarHeight) {
+                binding.collapsingToolbar.minimumHeight = pinnedToolbarHeight
+            }
+            binding.accountStatusSection.updatePadding(
+                left = baseStatusH + safe.left,
+                top = pinnedToolbarHeight + statusTopGap,
+                right = baseStatusH + safe.right,
+            )
+            binding.pinnedTabsContainer.updatePadding(
+                left = safe.left,
+                right = safe.right,
+            )
+            binding.scrollContent.updatePadding(
+                left = baseScrollH + safe.left,
+                right = baseScrollH + safe.right,
+                bottom = baseBottomPad + safe.bottom,
+            )
             insets
         }
-        ViewCompat.requestApplyInsets(binding.membershipCoordinator)
 
         binding.appBar.addOnOffsetChangedListener(
             AppBarLayout.OnOffsetChangedListener { appBar, verticalOffset ->

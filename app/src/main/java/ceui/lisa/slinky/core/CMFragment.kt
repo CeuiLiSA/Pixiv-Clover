@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import ceui.lisa.slinky.FullScreenActivity
 import ceui.lisa.slinky.R
 import ceui.lisa.slinky.databinding.FragmentCommentListBinding
@@ -22,10 +23,13 @@ import ceui.lisa.slinky.ui.CommentTask
 import ceui.lisa.slinky.ui.SearchViewModel
 import ceui.lisa.slinky.ui.SubmittingDialog
 import ceui.lisa.slinky.ui.UserAction
+import ceui.lisa.slinky.ui.applyEdgeToEdgeListInsets
+import ceui.lisa.slinky.ui.applyImeAnimatedBottomPadding
 import ceui.lisa.slinky.ui.hideKeyboard
 import ceui.lisa.slinky.ui.launchSuspend
 import ceui.lisa.slinky.ui.setOnClick
 import ceui.lisa.slinky.ui.viewBinding
+import com.scwang.smart.refresh.layout.SmartRefreshLayout
 
 class CMFragment : SlinkyListFragment(R.layout.fragment_comment_list),
     UserAction {
@@ -42,6 +46,7 @@ class CMFragment : SlinkyListFragment(R.layout.fragment_comment_list),
         super.onViewCreated(view, savedInstanceState)
 
         setUpSlinkyList(binding.listView, binding.refreshLayout, binding.itemLoading, viewModel)
+        binding.commentLayoutRoot.applyImeAnimatedBottomPadding(applyHorizontal = true)
         ObjectPool.get<Illust>(safeArgs.illustId).observe(viewLifecycleOwner) {
             actionbarContent.title.value = it.title
         }
@@ -82,6 +87,17 @@ class CMFragment : SlinkyListFragment(R.layout.fragment_comment_list),
 
     override fun isDefaultLayoutManager(): Boolean {
         return false
+    }
+
+    override fun applyListEdgeToEdgeInsets(
+        listView: RecyclerView,
+        refreshLayout: SmartRefreshLayout,
+    ) {
+        listView.applyEdgeToEdgeListInsets(
+            refreshLayout = refreshLayout,
+            applyHorizontal = true,
+            applyBottom = false,
+        )
     }
 
     override fun onClickUser(user: User) {

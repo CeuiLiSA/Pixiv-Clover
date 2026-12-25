@@ -27,9 +27,11 @@ class OriginalImageViewPagerFragment : NavFragment(R.layout.fragment_image_viewp
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        binding.save.applySafeDrawingMargin(left = true, right = true, bottom = true)
         imageViewModel.shouldHideStatusBar.observe(viewLifecycleOwner) { show ->
             binding.save.isVisible = show
             binding.toolbarContainer.isVisible = show
+            activity?.window?.setImmersiveSystemBars(hidden = !show)
         }
 
         ObjectPool.get<Illust>(safeArgs.illustId).observe(viewLifecycleOwner) { illust ->
@@ -107,6 +109,11 @@ class OriginalImageViewPagerFragment : NavFragment(R.layout.fragment_image_viewp
                 }
             }
         }
+    }
+
+    override fun onDestroyView() {
+        activity?.window?.setImmersiveSystemBars(hidden = false)
+        super.onDestroyView()
     }
 
     private fun findOriginalUrl(illust: Illust, position: Int): String {

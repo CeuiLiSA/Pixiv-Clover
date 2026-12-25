@@ -33,6 +33,8 @@ import ceui.lisa.slinky.models.Illust
 import ceui.lisa.slinky.models.Novel
 import ceui.lisa.slinky.models.User
 import ceui.lisa.slinky.styles.ProgressTextButton
+import ceui.lisa.slinky.ui.applySafeDrawingPadding
+import ceui.lisa.slinky.ui.configureEdgeToEdgeDarkBars
 import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -348,8 +350,10 @@ internal fun <T> Context.showArtistSingleChoiceSheet(
         )
     }
 
+    sheet.applySafeDrawingPadding(left = true, right = true, bottom = true)
     dialog.setContentView(sheet)
     dialog.show()
+    dialog.configureEdgeToEdgeDarkBars()
     return dialog
 }
 
@@ -455,8 +459,10 @@ internal fun Context.showArtistFilterSheet(
         )
     }
 
+    sheet.applySafeDrawingPadding(left = true, right = true, bottom = true)
     dialog.setContentView(sheet)
     dialog.show()
+    dialog.configureEdgeToEdgeDarkBars()
     return dialog
 }
 

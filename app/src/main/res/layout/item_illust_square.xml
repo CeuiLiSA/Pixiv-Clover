@@ -11,7 +11,7 @@
         android:layout_margin="3dp"
         android:layout_height="wrap_content">
 
-        <ceui.lisa.slinky.ui.InsetLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             app:layout_constraintDimensionRatio="1:1"
@@ -27,7 +27,7 @@
 
             </ImageView>
 
-        </ceui.lisa.slinky.ui.InsetLayout>
+        </FrameLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

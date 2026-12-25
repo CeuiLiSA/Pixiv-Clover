@@ -36,6 +36,7 @@ class MultiDownloadFragment : SlinkyListFragment(R.layout.fragment_slinky_list) 
         val adapter = SLAdapter(viewLifecycleOwner)
         recyclerView.adapter = adapter
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
+        applyListEdgeToEdgeInsets(recyclerView, binding.refreshLayout)
         DownloadTaskManager.runningTask.observe(viewLifecycleOwner) { items ->
             adapter.submitList(items.map {
                 TaskHolder(it as DownloadTask)

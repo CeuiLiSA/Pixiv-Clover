@@ -48,6 +48,7 @@ import ceui.lisa.slinky.network.artist.ArtistHubKind
 import ceui.lisa.slinky.network.artist.ArtistHubPlanRequiredException
 import ceui.lisa.slinky.network.artist.ArtistHubQuery
 import ceui.lisa.slinky.network.artist.ArtistHubSort
+import ceui.lisa.slinky.ui.applySafeDrawingPadding
 import ceui.lisa.slinky.network.artist.displayablePreviewNovels
 import ceui.lisa.slinky.network.artist.formatArtistHubMetricsSummary
 import ceui.lisa.slinky.network.artist.realCoverUrl
@@ -313,6 +314,12 @@ internal class ArtistHubFeedFragment :
         b.listView.clipToPadding = false
         b.listView.itemAnimator = null
         b.listView.addItemDecoration(ArtistHubCardSpacingDecoration(requireContext()))
+        b.listView.applySafeDrawingPadding(
+            left = true,
+            right = true,
+            extraBottomPx = { bottomPaddingPx },
+        )
+        b.previewNotice.applySafeDrawingPadding(left = true, right = true)
         if (bottomPaddingPx > 0) {
             b.listView.updatePadding(bottom = bottomPaddingPx)
         }

@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <ceui.lisa.slinky.ui.InsetLayout
+        <FrameLayout
             android:id="@+id/root_layout"
             android:layout_width="match_parent"
             android:paddingTop="56dp"
@@ -155,7 +155,7 @@
             </LinearLayout>
 
 
-        </ceui.lisa.slinky.ui.InsetLayout>
+        </FrameLayout>
 
         <FrameLayout
             android:id="@+id/toolbar_container"

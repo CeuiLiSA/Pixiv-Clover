@@ -9,15 +9,13 @@
             type="ceui.lisa.slinky.ui.SearchViewModel" />
     </data>
 
-    <ceui.lisa.slinky.ui.InsetLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:layout_inset_adjust_padding="bottom"
-            app:layout_inset_padding_adjust_target="@id/comment_layout_root">
+            android:layout_height="match_parent">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -45,7 +43,8 @@
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/list_view"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent">
+                            android:layout_height="match_parent"
+                            android:clipToPadding="false">
 
                         </androidx.recyclerview.widget.RecyclerView>
 
@@ -139,5 +138,5 @@
             </LinearLayout>
         </RelativeLayout>
 
-    </ceui.lisa.slinky.ui.InsetLayout>
+    </FrameLayout>
 </layout>

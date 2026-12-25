@@ -2,23 +2,15 @@ package ceui.lisa.slinky.ui
 
 import android.os.Bundle
 import android.view.View
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePadding
-import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.navArgs
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import ceui.lisa.slinky.R
-import ceui.lisa.slinky.databinding.CommonToolbarBinding
 import ceui.lisa.slinky.databinding.FragmentTabCommonListBinding
-import ceui.lisa.slinky.list.ItemFragment
 import ceui.lisa.slinky.models.IllustSeriesDetail
 import ceui.lisa.slinky.models.ObjectType
 import ceui.lisa.slinky.network.ObjectPool
 import ceui.lisa.slinky.utils.loadMedia
-import ceui.lisa.slinky.utils.toGlideUrl
-import com.blankj.utilcode.util.BarUtils
-import com.bumptech.glide.Glide
 
 class StyleFragment : NavFragment(R.layout.fragment_tab_common_list) {
 
@@ -27,6 +19,17 @@ class StyleFragment : NavFragment(R.layout.fragment_tab_common_list) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = FragmentTabCommonListBinding.bind(view)
+        val actionBarHeight = requireContext().resolveActionBarHeightPx()
+        binding.root.doOnApplyWindowInsets { _, insets, _ ->
+            val safe = insets.safeDrawingInsets()
+            applyToolbarInsets(safe)
+            val minHeight = safe.top + actionBarHeight
+            if (binding.toolbarLayout.minimumHeight != minHeight) {
+                binding.toolbarLayout.minimumHeight = minHeight
+            }
+            insets
+        }
+        binding.tabLayout.applySafeDrawingPadding(left = true, right = true)
 
         if (safeArgs.objectType == ObjectType.NOVEL) {
             ObjectPool.get<IllustSeriesDetail>(safeArgs.seriesId).observe(viewLifecycleOwner) { detail ->

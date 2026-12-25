@@ -17,7 +17,6 @@ import ceui.lisa.slinky.models.UserResponse
 import ceui.lisa.slinky.network.Client
 import ceui.lisa.slinky.styles.LinearItemDecoration
 import ceui.lisa.slinky.utils.visibleOrGone
-import com.blankj.utilcode.util.BarUtils
 
 class FakeRecmdPostRepository : PixivListRepository<UserPreview, FakeRecmdPostFragment>(
     loader = { Client.appApi.recommendUser() },
@@ -33,7 +32,7 @@ class FakeRecmdPostRepository : PixivListRepository<UserPreview, FakeRecmdPostFr
         displayList: List<UserPreview>
     ) {
         holderList.value = listOf(
-            SpaceHolder(height = BarUtils.getActionBarHeight() + 16.pxValue),
+            SpaceHolder(height = fragment.requireContext().resolveActionBarHeightPx() + 16.pxValue),
             RedSectionHeaderHolder(
                 fragment.getString(R.string.post),
                 seeMoreString = fragment.getString(R.string.more),

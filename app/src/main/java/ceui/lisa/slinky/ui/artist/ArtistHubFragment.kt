@@ -49,10 +49,13 @@ import ceui.lisa.slinky.network.artist.shouldResetTagsOnRatingChange
 import ceui.lisa.slinky.styles.ProgressTextButton
 import ceui.lisa.slinky.ui.MembershipFragment
 import ceui.lisa.slinky.ui.NavFragment
+import ceui.lisa.slinky.ui.applySafeDrawingPadding
 import ceui.lisa.slinky.ui.didClickFollowUser
 import ceui.lisa.slinky.ui.didLongClickFollowUser
+import ceui.lisa.slinky.ui.doOnApplyWindowInsets
 import ceui.lisa.slinky.ui.formatRankCount
 import ceui.lisa.slinky.ui.performBack
+import ceui.lisa.slinky.ui.safeDrawingInsets
 import ceui.lisa.slinky.utils.toGlideUrl
 import com.bumptech.glide.Glide
 import com.bumptech.glide.RequestManager
@@ -256,7 +259,6 @@ class ArtistHubFragment :
     private var appliedToolbarHeightPx = -1
     private var lastAppBarOffset = 0
     private var topChromeOverHero: Boolean? = null
-    private var previousLightStatusBar: Boolean = false
 
     override fun showFakeStatusBar(): Boolean = false
 
@@ -283,16 +285,20 @@ class ArtistHubFragment :
             }
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            statusBarInset = bars.top
-            navBarInset = bars.bottom
-            b.topBarContainer.updatePadding(top = bars.top)
+        view.doOnApplyWindowInsets { _, insets, _ ->
+            val safe = insets.safeDrawingInsets()
+            statusBarInset = safe.top
+            navBarInset = safe.bottom
+            b.topBarContainer.updatePadding(
+                left = safe.left,
+                top = safe.top,
+                right = safe.right,
+            )
+            stickyTabBar?.updatePadding(left = safe.left, right = safe.right)
             syncToolbarMetrics()
             dispatchTabBottomPaddings()
             insets
         }
-        ViewCompat.requestApplyInsets(view)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -318,19 +324,8 @@ class ArtistHubFragment :
 
     override fun onResume() {
         super.onResume()
-        val bars = WindowCompat.getInsetsController(requireActivity().window, requireView())
-        previousLightStatusBar = bars.isAppearanceLightStatusBars
-        bars.isAppearanceLightStatusBars = false
         hubModel.syncViewer()
         syncAppBarCollapse(lastAppBarOffset)
-    }
-
-    override fun onPause() {
-        view?.let {
-            WindowCompat.getInsetsController(requireActivity().window, it)
-                .isAppearanceLightStatusBars = previousLightStatusBar
-        }
-        super.onPause()
     }
 
     override fun onDestroyView() {

@@ -17,6 +17,7 @@ import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.databinding.BindingAdapter
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -32,6 +33,7 @@ import ceui.lisa.slinky.core.setUpDisablePage
 import ceui.lisa.slinky.core.setUpSlinkyList
 import ceui.lisa.slinky.core.valueViewModel
 import ceui.lisa.slinky.databinding.FragmentIllustBinding
+import ceui.lisa.slinky.dipToPx
 import ceui.lisa.slinky.glide.GlideApp
 import ceui.lisa.slinky.glide.saveImageImpl
 import ceui.lisa.slinky.models.Illust
@@ -71,6 +73,19 @@ class IllustFragment : SlinkyListFragment(R.layout.fragment_illust),
         setUpSlinkyList(binding.listView, binding.refreshLayout, binding.itemLoading, viewModel)
         setUpDisablePage(binding.deletedFrame)
         val context = requireContext()
+        val actionBarHeight = context.resolveActionBarHeightPx()
+        val gradientExtra = dipToPx(16f)
+        binding.topHeaderGradient.doOnApplyWindowInsets { gradientView, insets, _ ->
+            val safe = insets.safeDrawingInsets()
+            val targetHeight = safe.top + actionBarHeight + gradientExtra
+            if (gradientView.layoutParams.height != targetHeight) {
+                gradientView.updateLayoutParams { height = targetHeight }
+            }
+            binding.refreshLayout.setHeaderInsetStartPx(safe.top + actionBarHeight)
+            insets
+        }
+        binding.goToSeries.applySafeDrawingMargin(left = true, bottom = true)
+        binding.scrollToBottom.applySafeDrawingMargin(right = true, bottom = true)
         val layoutManager = LinearLayoutManager(context)
         binding.listView.layoutManager = layoutManager
         binding.scrollToBottom.setOnClick {

@@ -26,6 +26,7 @@ import ceui.lisa.slinky.showPush
 import ceui.lisa.slinky.ui.BookmarkType
 import ceui.lisa.slinky.ui.NavFragment
 import ceui.lisa.slinky.ui.SlinkyItem
+import ceui.lisa.slinky.ui.SlinkyUCropActivity
 import ceui.lisa.slinky.ui.SubmittingDialog
 import ceui.lisa.slinky.ui.dialog.alertNotice
 import ceui.lisa.slinky.ui.dialog.alertYesOrCancel
@@ -220,7 +221,20 @@ fun NavFragment.cropImage(from: Uri, block: suspend (outputUri: Uri) -> Unit) {
         destFile.createNewFile()
     }
     val destUri = destFile.toUri()
-    val intent = UCrop.of(from, destUri).withAspectRatio(9F, 16F).getIntent(requireContext())
+    val options = UCrop.Options().apply {
+        val surface = requireContext().getColor(R.color.page_default_background)
+        val white = requireContext().getColor(R.color.white)
+        val accent = requireContext().getColor(R.color.colorAccent)
+        setToolbarColor(surface)
+        setToolbarWidgetColor(white)
+        setRootViewBackgroundColor(surface)
+        setActiveControlsWidgetColor(accent)
+    }
+    val intent = UCrop.of(from, destUri)
+        .withAspectRatio(9F, 16F)
+        .withOptions(options)
+        .getIntent(requireContext())
+        .setClass(requireContext(), SlinkyUCropActivity::class.java)
     Timber.d("cropImage from: ${from}, to: ${destUri}")
     cropFinishedBlock = block
     requestCropImage.launch(intent)

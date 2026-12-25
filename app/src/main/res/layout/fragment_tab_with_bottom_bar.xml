@@ -6,37 +6,37 @@
 
     </data>
 
-    <ceui.lisa.slinky.ui.InsetLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
-        <androidx.coordinatorlayout.widget.CoordinatorLayout
+        <androidx.core.view.insets.ProtectionLayout
+            android:id="@+id/home_protection_layout"
             android:layout_width="match_parent"
-            app:layout_inset_adjust_margin="top"
             android:layout_height="match_parent">
 
-            <androidx.viewpager2.widget.ViewPager2
-                android:id="@+id/view_pager"
-                app:layout_constraintTop_toBottomOf="@+id/header_layout"
-                app:layout_constraintBottom_toBottomOf="parent"
+            <androidx.coordinatorlayout.widget.CoordinatorLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"/>
+                android:layout_height="match_parent">
 
-            <ceui.lisa.slinky.styles.SlinkyBottomBar
-                android:id="@+id/bottom_bar"
-                app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior"
-                android:layout_marginBottom="12dp"
-                android:layout_gravity="bottom"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
-        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/view_pager"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
 
+                <ceui.lisa.slinky.styles.SlinkyBottomBar
+                    android:id="@+id/bottom_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:layout_marginBottom="12dp"
+                    app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior" />
+            </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+        </androidx.core.view.insets.ProtectionLayout>
 
         <LinearLayout
             android:id="@+id/header_layout"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_inset_adjust_margin="top"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
@@ -83,10 +83,6 @@
 
         </LinearLayout>
 
-
-
-
-
-    </ceui.lisa.slinky.ui.InsetLayout>
+    </FrameLayout>
 
 </layout>

@@ -24,16 +24,20 @@ import ceui.lisa.slinky.ui.DownloadIllustAction
 import ceui.lisa.slinky.ui.NavFragment
 import ceui.lisa.slinky.ui.SlinkyItem
 import ceui.lisa.slinky.ui.SlinkyViewHolder
+import ceui.lisa.slinky.ui.applyEdgeToEdgeListInsets
+import ceui.lisa.slinky.ui.configureEdgeToEdgeDarkBars
+import ceui.lisa.slinky.ui.doOnApplyWindowInsets
 import ceui.lisa.slinky.ui.findActionReceiverOrNull
+import ceui.lisa.slinky.ui.safeDrawingInsets
 import ceui.lisa.slinky.ui.screenHeight
 import ceui.lisa.slinky.ui.setOnClick
 import ceui.lisa.slinky.ui.setUpLinearlayoutManager
 import ceui.lisa.slinky.ui.viewBinding
 import ceui.lisa.slinky.utils.toGlideUrl
-import com.blankj.utilcode.util.BarUtils
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import timber.log.Timber
 
@@ -79,11 +83,20 @@ class BottomDialog(private val parentFragment: NavFragment) : BottomSheetDialogF
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.listView.setUpLinearlayoutManager(requireContext())
+        binding.listView.applyEdgeToEdgeListInsets()
 
-        // this is to show whole layout when expanded (item beneath RecycleView)
-        requireView().updateLayoutParams {
-            width = ViewGroup.LayoutParams.MATCH_PARENT
-            height = (screenHeight - BarUtils.getStatusBarHeight())
+        // Size expanded sheet cleanly below the status bar / display cutout without static BarUtils.
+        view.doOnApplyWindowInsets { target, insets, _ ->
+            val safe = insets.safeDrawingInsets()
+            val containerHeight = (target.parent as? View)?.height?.takeIf { it > 0 } ?: screenHeight
+            val targetHeight = (containerHeight - safe.top).coerceAtLeast(1)
+            if (target.layoutParams.height != targetHeight || target.layoutParams.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                target.updateLayoutParams {
+                    width = ViewGroup.LayoutParams.MATCH_PARENT
+                    height = targetHeight
+                }
+            }
+            insets
         }
 
         ObjectPool.get<Illust>(safeArgs.illustId).observe(viewLifecycleOwner) { illust ->
@@ -104,6 +117,7 @@ class BottomDialog(private val parentFragment: NavFragment) : BottomSheetDialogF
 
     override fun onStart() {
         super.onStart()
+        (dialog as? BottomSheetDialog)?.configureEdgeToEdgeDarkBars()
         val behavior = BottomSheetBehavior.from(requireView().parent as View)
         behavior.halfExpandedRatio = 0.01f
         behavior.skipCollapsed = true

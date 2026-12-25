@@ -7,6 +7,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.findFragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import ceui.lisa.annotations.ItemHolder
 import ceui.lisa.slinky.R
 import ceui.lisa.slinky.core.PixivListRepository
@@ -15,6 +16,7 @@ import ceui.lisa.slinky.core.listViewModel
 import ceui.lisa.slinky.core.setUpSlinkyList
 import ceui.lisa.slinky.databinding.FragmentSlinkyListBinding
 import ceui.lisa.slinky.databinding.ItemPostBinding
+import ceui.lisa.slinky.dipToPx
 import ceui.lisa.slinky.models.Illust
 import ceui.lisa.slinky.models.User
 import ceui.lisa.slinky.mute.MuteSubjectItem
@@ -22,9 +24,9 @@ import ceui.lisa.slinky.network.Client
 import ceui.lisa.slinky.network.ObjectPool
 import ceui.lisa.slinky.utils.toGlideUrl
 import ceui.lisa.slinky.utils.visibleOrGone
-import com.blankj.utilcode.util.BarUtils
 import com.bumptech.glide.Glide
 import com.kproduce.roundcorners.RoundImageView
+import com.scwang.smart.refresh.layout.SmartRefreshLayout
 import timber.log.Timber
 import kotlin.math.roundToInt
 
@@ -37,7 +39,7 @@ class PostRepository : PixivListRepository<Illust, PostFragment>(
         displayList: List<Illust>
     ) {
         holderList.value = listOf(
-            SpaceHolder(height = BarUtils.getActionBarHeight() + 16.pxValue),
+            SpaceHolder(height = fragment.requireContext().resolveActionBarHeightPx() + 16.pxValue),
             RedSectionHeaderHolder(
                 fragment.getString(R.string.post),
                 seeMoreString = fragment.getString(R.string.more),
@@ -66,6 +68,26 @@ class PostFragment : SlinkyListFragment(), PostAction,
 
     override fun isDefaultLayoutManager(): Boolean {
         return false
+    }
+
+    override fun applyListEdgeToEdgeInsets(
+        listView: RecyclerView,
+        refreshLayout: SmartRefreshLayout,
+    ) {
+        val isEmbeddedInHome = parentFragment is HomeFragment
+        val headerHeight = requireContext().resolveActionBarHeightPx() + 16.pxValue
+        val bottomClearance = if (isEmbeddedInHome) dipToPx(HomeFragment.HOME_BOTTOM_BAR_CLEARANCE_DP) else 0
+        listView.applyEdgeToEdgeListInsets(
+            refreshLayout = refreshLayout,
+            applyTop = isEmbeddedInHome,
+            applyHorizontal = true,
+            applyBottom = true,
+            extraBottomPx = { bottomClearance },
+        ) { safe ->
+            if (isEmbeddedInHome) {
+                refreshLayout.setHeaderInsetStartPx(safe.top + headerHeight)
+            }
+        }
     }
 
     override fun seeMore(type: Int) {

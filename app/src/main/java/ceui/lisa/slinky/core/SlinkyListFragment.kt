@@ -11,6 +11,8 @@ import ceui.lisa.slinky.databinding.ItemLoadingBinding
 import ceui.lisa.slinky.getHumanReadableMessage
 import ceui.lisa.slinky.styles.WaterMark
 import ceui.lisa.slinky.ui.NavFragment
+import ceui.lisa.slinky.ui.applyEdgeToEdgeListInsets
+import ceui.lisa.slinky.ui.applySafeDrawingPadding
 import ceui.lisa.slinky.ui.performBack
 import ceui.lisa.slinky.ui.setOnClick
 import ceui.lisa.slinky.ui.setUpLinearlayoutManager
@@ -22,9 +24,15 @@ import com.scwang.smart.refresh.layout.SmartRefreshLayout
 abstract class SlinkyListFragment(layoutId: Int = R.layout.fragment_slinky_list) :
     NavFragment(layoutId) {
 
-
     open fun isDefaultLayoutManager(): Boolean {
         return true
+    }
+
+    open fun applyListEdgeToEdgeInsets(
+        listView: RecyclerView,
+        refreshLayout: SmartRefreshLayout,
+    ) {
+        listView.applyEdgeToEdgeListInsets(refreshLayout = refreshLayout)
     }
 }
 
@@ -44,6 +52,8 @@ inline fun <reified FragmentT : SlinkyListFragment> FragmentT.setUpSlinkyList(
     if (isDefaultLayoutManager()) {
         listView.setUpLinearlayoutManager(requireContext())
     }
+    applyListEdgeToEdgeInsets(listView, refreshLayout)
+    itemLoading.root.applySafeDrawingPadding(left = true, right = true, bottom = true)
     viewModel.holderList.observe(viewLifecycleOwner) { list ->
         adapter.submitList(list)
     }
@@ -213,6 +223,7 @@ fun <FragmentT : NavFragment> FragmentT.setUpDisablePage(binding: DeletedFrameLa
 
     binding.deletedFrame.isVisible = true
     binding.deletedFrame.isClickable = true
+    binding.deletedFrame.applySafeDrawingPadding(left = true, top = true, right = true, bottom = true)
 
     binding.waterMark.setImageDrawable(WaterMark(getString(R.string.disabled)))
     binding.leaveButton.setOnClick {

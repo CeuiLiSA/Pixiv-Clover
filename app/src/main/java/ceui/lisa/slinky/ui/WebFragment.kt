@@ -18,6 +18,13 @@ class WebFragment : NavFragment(R.layout.fragment_web) {
         super.onViewCreated(view, savedInstanceState)
 
         val binding = FragmentWebBinding.bind(view)
+        binding.root.applySafeDrawingPadding(
+            left = true,
+            top = true,
+            right = true,
+            bottom = true,
+            includeIme = true,
+        )
 
         val webSettings: WebSettings = binding.webView.settings
 

@@ -46,12 +46,15 @@ class ShaftRankFragment : SlinkyListFragment(), UserAction, TagAction {
         val binding = FragmentSlinkyListBinding.bind(view)
         val root = binding.root as LinearLayout
         val controls = RankControlsBinding.inflate(layoutInflater, root, false)
+        controls.root.applySafeDrawingPadding(left = true, right = true)
         root.addView(controls.root, 1)
         val rank = model.rank
         actionbarContent.title.value = model.title
         val list = binding.listView
         val adapter = SLAdapter(viewLifecycleOwner)
         list.adapter = adapter
+        applyListEdgeToEdgeInsets(list, binding.refreshLayout)
+        binding.itemLoading.root.applySafeDrawingPadding(left = true, right = true, bottom = true)
         fun setLayout() {
             while (list.itemDecorationCount > 0) list.removeItemDecorationAt(0)
             if (model.query.grid) list.setUpStaggerLayoutManager(requireContext())

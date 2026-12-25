@@ -2,12 +2,8 @@ package ceui.lisa.slinky.ui
 
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
-import androidx.core.view.WindowCompat
-import androidx.core.view.doOnLayout
-import androidx.core.view.marginBottom
-import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.findFragment
+import androidx.recyclerview.widget.RecyclerView
 import ceui.lisa.annotations.ItemHolder
 import ceui.lisa.slinky.R
 import ceui.lisa.slinky.core.CustomRepository
@@ -25,6 +21,7 @@ import ceui.lisa.slinky.models.User
 import ceui.lisa.slinky.network.rank.DiscoverRankCoverStore
 import ceui.lisa.slinky.utils.visibleOrGone
 import com.bumptech.glide.Glide
+import com.scwang.smart.refresh.layout.SmartRefreshLayout
 
 
 class CenterPageRepository : CustomRepository<CenterFragment>() {
@@ -63,35 +60,27 @@ class CenterFragment : SlinkyListFragment(), PostAction, SeeMoreAction,
 
     private val binding by viewBinding(FragmentSlinkyListBinding::bind)
     private val viewModel by listViewModel { CenterPageRepository() }
-    private var previousLightStatusBar = false
-
-    override fun onResume() {
-        super.onResume()
-        val bars = WindowCompat.getInsetsController(requireActivity().window, requireView())
-        previousLightStatusBar = bars.isAppearanceLightStatusBars
-        bars.isAppearanceLightStatusBars = false
-    }
-
-    override fun onPause() {
-        WindowCompat.getInsetsController(requireActivity().window, requireView())
-            .isAppearanceLightStatusBars = previousLightStatusBar
-        super.onPause()
-    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.toolbarContainer.visibleOrGone = false
-        // Keep Home's overlays outside RecyclerView's scroll coordinates. Restoring a list
-        // before the bars are measured must not shift its saved anchor by the header height.
-        val viewport = binding.rootLayout
-        parentFragment?.view?.findViewById<View>(R.id.header_layout)?.doOnLayout {
-            // The profile text may bind after the first layout when navigating back.
-            viewport.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = maxOf(60.pxValue, it.height) }
-        }
-        parentFragment?.view?.findViewById<View>(R.id.bottom_bar)?.doOnLayout {
-            viewport.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = it.height + it.marginBottom }
-        }
         setUpSlinkyList(binding.listView, binding.refreshLayout, binding.itemLoading, viewModel)
+    }
+
+    override fun applyListEdgeToEdgeInsets(
+        listView: RecyclerView,
+        refreshLayout: SmartRefreshLayout,
+    ) {
+        val headerClearance = requireContext().resolveActionBarHeightPx() + dipToPx(12f)
+        val bottomClearance = dipToPx(HomeFragment.HOME_BOTTOM_BAR_CLEARANCE_DP)
+        listView.applyEdgeToEdgeListInsets(
+            refreshLayout = refreshLayout,
+            applyTop = true,
+            applyHorizontal = true,
+            applyBottom = true,
+            extraTopPx = { headerClearance },
+            extraBottomPx = { bottomClearance },
+        )
     }
 
     override fun onClickUser(user: User) {
